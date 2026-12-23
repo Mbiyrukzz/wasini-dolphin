@@ -4,6 +4,7 @@ import { createTestClient, type TestClient } from '@tylix/cli/testing'
 import { Mail } from '@tylix/mail'
 import { packages } from '../app/data/packages.js'
 import { Booking } from '../app/models/Booking.js'
+import { PasswordReset } from '../app/models/PasswordReset.js'
 import { User } from '../app/models/User.js'
 import { coastDay } from '../app/validators/BookingValidator.js'
 
@@ -37,6 +38,7 @@ after(async () => {
   for (const user of [guest, other]) {
     if (!user) continue
     await Booking.query().where('user_id', user.id).delete()
+    await PasswordReset.query().where('email', user.email).delete()
     await User.delete(user.id)
   }
   await client.close()
@@ -94,4 +96,15 @@ test('bad bookings are refused with a message per field', async () => {
     assert.equal(res.status, 422, JSON.stringify(change))
     assert.ok(res.data.errors[field], `${JSON.stringify(change)} should name ${field}`)
   }
+})
+
+test('a password reset link works once, and not after it expires', async () => {
+  const { rawToken } = await PasswordReset.issue(guest.email)
+  const record = await PasswordReset.findValid(rawToken, guest.email)
+  assert.ok(record)
+  await PasswordReset.updateWhere({ id: record.id }, { expires_at: new Date(Date.now() - 60_000).toISOString() })
+  assert.equal(await PasswordReset.findValid(rawToken, guest.email), null)
+  await PasswordReset.updateWhere({ id: record.id }, { expires_at: new Date(Date.now() + 60_000).toISOString() })
+  assert.equal(await PasswordReset.consume(record), true)
+  assert.equal(await PasswordReset.findValid(rawToken, guest.email), null)
 })

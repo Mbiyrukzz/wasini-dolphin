@@ -1,0 +1,32 @@
+page CancellationPage
+
+title "{{ t('Changes and cancellation') }} | Wasini Dolphin One"
+
+load
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
+
+template
+  <article class="wd-wrap py-12 md:py-16">
+    <div class="wd-text">
+      <h1 class="wd-h2 mb-6">{{ t("Changes and cancellation") }}</h1>
+      <p>{{ t("Plans change, and so does the sea. This is what happens in each case.") }}</p>
+      <h2>{{ t("If you cancel") }}</h2>
+      <p>{{ t("You can cancel online until the day before your trip, from the private link in our email or from My trips.") }}</p>
+      <p>{{ t("If you have paid a deposit, contact us as soon as you can and we will tell you what can be returned.") }}</p>
+      <h2>{{ t("If you want another day") }}</h2>
+      <p>{{ t("Contact us and we will look for a new date with you. It depends on the seats that are free.") }}</p>
+      <h2>{{ t("If we cancel") }}</h2>
+      <p>{{ t("We may cancel or change a trip when the sea or the weather is not safe. We will email you as soon as we know.") }}</p>
+      <p>{{ t("You can then choose another day or have your deposit back in full.") }}</p>
+      <h2>{{ t("Dolphins are wild") }}</h2>
+      <p>{{ t("We do our best to find them, but we can never promise a sighting. A trip without dolphins is not refunded for that reason.") }}</p>
+      <h2>{{ t("Contact") }}</h2>
+{{#if catalogue.data?.site?.email}}
+      <p><a class="tx-link" href="{{ 'mailto:' + catalogue.data.site.email }}">{{ catalogue.data.site.email }}</a></p>
+{{/if}}
+{{#if catalogue.data?.site?.phone}}
+      <p><a class="tx-link" href="{{ 'tel:' + catalogue.data.site.phone.replace(/[^+\d]/g, '') }}">{{ catalogue.data.site.phone }}</a></p>
+{{/if}}
+      <p>{{ t("You can also reply to any email we sent you about your trip.") }}</p>
+    </div>
+  </article>

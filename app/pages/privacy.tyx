@@ -1,0 +1,34 @@
+page PrivacyPage
+
+title "{{ t('Privacy') }} | Wasini Dolphin One"
+
+load
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
+
+template
+  <article class="wd-wrap py-12 md:py-16">
+    <div class="wd-text">
+      <h1 class="wd-h2 mb-6">{{ t("Privacy") }}</h1>
+      <p>{{ t("This page explains what we do with your details when you use this site.") }}</p>
+      <h2>{{ t("What we keep") }}</h2>
+      <p>{{ t("When you book, we keep your name, email address, phone number, the details of your trip and any note you write. Tell us about allergies or health only if we need to know for the trip.") }}</p>
+      <p>{{ t("If you create an account, we also keep your password in a scrambled form that nobody can read, and a record of sign-ins to protect the account.") }}</p>
+      <h2>{{ t("What we use it for") }}</h2>
+      <p>{{ t("We use your details to arrange your trip, contact you about it and take your deposit. We do not sell them, and we do not use them for advertising.") }}</p>
+      <h2>{{ t("Who else sees it") }}</h2>
+      <p>{{ t("If you pay by M-Pesa, Safaricom handles the payment. You enter your PIN on your phone, and we never see it.") }}</p>
+      <p>{{ t("The companies that run our website and send our emails handle your details on our behalf.") }}</p>
+      <h2>{{ t("Cookies") }}</h2>
+      <p>{{ t("We only use cookies that the site needs: to keep you logged in and to remember your language. There are no advertising or tracking cookies.") }}</p>
+      <h2>{{ t("Your rights") }}</h2>
+      <p>{{ t("You can ask us to show you, correct or delete the details we have about you. Under Kenya’s Data Protection Act you can also complain to the Office of the Data Protection Commissioner.") }}</p>
+      <h2>{{ t("Contact") }}</h2>
+{{#if catalogue.data?.site?.email}}
+      <p><a class="tx-link" href="{{ 'mailto:' + catalogue.data.site.email }}">{{ catalogue.data.site.email }}</a></p>
+{{/if}}
+{{#if catalogue.data?.site?.phone}}
+      <p><a class="tx-link" href="{{ 'tel:' + catalogue.data.site.phone.replace(/[^+\d]/g, '') }}">{{ catalogue.data.site.phone }}</a></p>
+{{/if}}
+      <p>{{ t("You can also reply to any email we sent you about your trip.") }}</p>
+    </div>
+  </article>

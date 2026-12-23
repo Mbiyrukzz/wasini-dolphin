@@ -4,15 +4,21 @@ import Hero from "./components/Hero"
 import TripGrid from "./components/TripGrid"
 import { IconCheck } from "tylix-icons"
 
-title "Wasini Dolphin One | Wasini Island boat trips and dolphin watching"
+title "Wasini Dolphin One | {{ t('Wasini Island boat trips and dolphin watching') }}"
 
 head
-  <meta name="description" content="Boat trips to Wasini Island and Kisite-Mpunguti Marine Park on the Kenyan coast: dolphin watching, snorkelling, seafood lunch and village visits. Book online.">
+  <meta name="description" content="{{ t('Boat trips to Wasini Island and Kisite-Mpunguti Marine Park on the Kenyan coast: dolphin watching, snorkelling, seafood lunch and village visits. Book online.') }}">
+  <link rel="canonical" href="{{ catalogue.data?.origin ?? '' }}/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wasini Dolphin One">
   <meta property="og:title" content="Wasini Dolphin One">
-  <meta property="og:image" content="/images/share.jpg">
+  <meta property="og:description" content="{{ t('Boat trips to Wasini Island and Kisite-Mpunguti Marine Park on the Kenyan coast: dolphin watching, snorkelling, seafood lunch and village visits. Book online.') }}">
+  <meta property="og:url" content="{{ catalogue.data?.origin ?? '' }}/">
+  <meta property="og:image" content="{{ catalogue.data?.origin ?? '' }}/images/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 
 load
-  catalogue: GET "/api/public/catalogue"
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
 
 computed
   packages() {
@@ -20,7 +26,23 @@ computed
   }
 
   stops() {
-    return this.packages[0]?.stops ?? []
+    return this.packages.find(p => p.slug is "wasini-island-day")?.stops ?? []
+  }
+
+  reviews() {
+    return this.catalogue.data?.site?.reviews ?? []
+  }
+
+  reviewLinks() {
+    const site = this.catalogue.data?.site ?? {}
+    const list = []
+    if site.googleReviews {
+      list.push({ label: t("Read our reviews on Google"), href: site.googleReviews })
+    }
+    if site.tripadvisor {
+      list.push({ label: t("Read our reviews on Tripadvisor"), href: site.tripadvisor })
+    }
+    return list
   }
 
 template
@@ -38,27 +60,28 @@ template
     <section id="boat" class="wd-section" style="padding-top:0">
       <div class="wd-wrap wd-boat">
         <div class="wd-collage">
-          <img src="/images/wade-in.webp" alt="Guests swimming beside the boat, its bow painted with blue and white scrollwork" loading="lazy" />
-          <img src="/images/hull.webp" alt="The name Dolphin I painted in white on the black hull" loading="lazy" />
-          <img src="/images/painted-dolphin.webp" alt="Guests in life jackets above the blue dolphin painted on the hull" loading="lazy" />
+          <img src="/images/wade-in.webp" alt="{{ t('Guests swimming beside the boat, its bow painted with blue and white scrollwork') }}" loading="lazy" />
+          <img src="/images/hull.webp" alt="{{ t('The name Dolphin I painted in white on the black hull') }}" loading="lazy" />
+          <img src="/images/painted-dolphin.webp" alt="{{ t('Guests in life jackets above the blue dolphin painted on the hull') }}" loading="lazy" />
         </div>
         <div>
-          <h2 class="wd-h2">You’ll know her by the paint</h2>
-          <p class="wd-lead">Dolphin One is a long wooden boat with a black hull, an ochre line down her side and blue scrollwork on the bow. Look for her name when you reach the beach.</p>
+          <h2 class="wd-h2">{{ t("You’ll know her by the paint") }}</h2>
+          <p class="wd-lead">{{ t("Dolphin One is a long wooden boat with a black hull, an ochre line down her side and blue scrollwork on the bow. Look for her name when you reach the beach.") }}</p>
           <ul class="wd-checks">
-            <li><IconCheck /> A canopy over the benches, for shade on the way out and back</li>
-            <li><IconCheck /> Life jackets on board</li>
-            <li><IconCheck /> A ladder down the side, so getting in and out of the water is easy</li>
+            <li><IconCheck /> {{ t("A canopy over the benches, for shade on the way out and back") }}</li>
+            <li><IconCheck /> {{ t("Life jackets on board") }}</li>
+            <li><IconCheck /> {{ t("A ladder down the side, so getting in and out of the water is easy") }}</li>
           </ul>
-          <a href="/book" class="tx-btn tx-btn-primary wd-btn-lg">Book a seat</a>
+          <a href="/book" class="tx-btn tx-btn-primary wd-btn-lg">{{ t("Book a seat") }}</a>
         </div>
       </div>
     </section>
 
+{{#if stops.length > 0}}
     <section id="day" class="wd-section wd-day">
       <div class="wd-wrap">
-        <h2 class="wd-h2">How the full day goes</h2>
-        <p class="wd-lead">This is the Wasini Island Day. The sea has a say too, so the crew may change the order.</p>
+        <h2 class="wd-h2">{{ t("How the full day goes") }}</h2>
+        <p class="wd-lead">{{ t("This is the Wasini Island Day. The sea has a say too, so the crew may change the order.") }}</p>
         <ol class="wd-route wd-route-across">
 {{#each stop in stops}}
           <li>
@@ -70,10 +93,29 @@ template
       </div>
     </section>
 
+{{/if}}
+{{#if reviews.length > 0 or reviewLinks.length > 0}}
+    <section class="wd-section">
+      <div class="wd-wrap">
+        <h2 class="wd-h2">{{ t("What guests say") }}</h2>
+        <div class="wd-reviews">
+{{#each r in reviews}}
+          <figure>
+            <blockquote>{{ r.text }}</blockquote>
+            <figcaption>{{ r.name }}</figcaption>
+          </figure>
+{{/each}}
+        </div>
+{{#each l in reviewLinks}}
+        <a class="tx-link mr-6" href="{{ l.href }}" target="_blank" rel="noopener">{{ l.label }}</a>
+{{/each}}
+      </div>
+    </section>
+{{/if}}
     <section class="wd-banner">
       <div class="wd-wrap">
-        <h2 class="wd-h2" style="max-width:18ch">Bring the family. Bring the whole group.</h2>
-        <a href="/book" class="tx-btn wd-btn-white wd-btn-lg">Pick a date</a>
+        <h2 class="wd-h2" style="max-width:18ch">{{ t("Bring the family. Bring the whole group.") }}</h2>
+        <a href="/book" class="tx-btn wd-btn-white wd-btn-lg">{{ t("Pick a date") }}</a>
       </div>
     </section>
   </div>

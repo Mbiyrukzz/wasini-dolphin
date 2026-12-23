@@ -7,13 +7,16 @@ uses
 
 state
   menuOpen: false
-  links: [
-    { label: "Trips", href: "/#trips" },
-    { label: "The boat", href: "/#boat" },
-    { label: "Your day", href: "/#day" }
-  ]
 
 computed
+  links() {
+    return [
+      { label: t("Trips"), href: "/#trips" },
+      { label: t("The boat"), href: "/#boat" },
+      { label: t("Your day"), href: "/#day" }
+    ]
+  }
+
   headerClass() {
     // Floats over the photo on the home page, a plain bar elsewhere.
     return window.location.pathname is "/" ? "wd-header wd-header-float" : "wd-header"
@@ -31,7 +34,7 @@ action
 template
   <header class="{{ headerClass }}">
     <div class="wd-wrap relative">
-      <nav class="wd-bar" aria-label="Main">
+      <nav class="wd-bar" aria-label="{{ t('Main menu') }}">
         <a href="/" class="wd-brand">
           <img src="/images/logo.webp" alt="" width="57" height="56" />
           <span>Wasini<br />Dolphin One</span>
@@ -48,13 +51,13 @@ template
 {{#if Auth.user.is_staff}}
           <a href="/staff" class="wd-navlink hidden sm:inline-flex">Bookings</a>
 {{/if}}
-          <a href="/dashboard" class="wd-navlink hidden sm:inline-flex">My trips</a>
-          <button type="button" onclick="{{ Auth.logout() }}" class="wd-navlink hidden sm:inline-flex">Log out</button>
+          <a href="/dashboard" class="wd-navlink hidden sm:inline-flex">{{ t("My trips") }}</a>
+          <button type="button" onclick="{{ Auth.logout() }}" class="wd-navlink hidden sm:inline-flex">{{ t("Log out") }}</button>
 {{#else}}
-          <a href="/login" class="wd-navlink hidden sm:inline-flex">Log in</a>
+          <a href="/login" class="wd-navlink hidden sm:inline-flex">{{ t("Log in") }}</a>
 {{/if}}
-          <a href="/book" class="tx-btn tx-btn-primary wd-pill">Book a trip</a>
-          <button type="button" onclick="{{ toggleMenu() }}" aria-label="Menu" aria-expanded="{{ menuOpen }}" aria-controls="site-menu" class="md:hidden tx-icon-btn w-11 h-11">
+          <a href="/book" class="tx-btn tx-btn-primary wd-pill">{{ t("Book a trip") }}</a>
+          <button type="button" onclick="{{ toggleMenu() }}" aria-label="{{ t('Menu') }}" aria-expanded="{{ menuOpen }}" aria-controls="site-menu" class="md:hidden tx-icon-btn w-11 h-11">
 {{#if menuOpen}}
             <IconX class="w-5 h-5" />
 {{#else}}
@@ -73,11 +76,11 @@ template
 {{#if Auth.user.is_staff}}
         <a href="/staff" class="wd-navlink">Bookings</a>
 {{/if}}
-        <a href="/dashboard" class="wd-navlink">My trips</a>
-        <button type="button" onclick="{{ Auth.logout() }}" class="wd-navlink text-left">Log out</button>
+        <a href="/dashboard" class="wd-navlink">{{ t("My trips") }}</a>
+        <button type="button" onclick="{{ Auth.logout() }}" class="wd-navlink text-left">{{ t("Log out") }}</button>
 {{#else}}
-        <a href="/login" class="wd-navlink">Log in</a>
-        <a href="/register" class="wd-navlink">Create an account</a>
+        <a href="/login" class="wd-navlink">{{ t("Log in") }}</a>
+        <a href="/register" class="wd-navlink">{{ t("Create an account") }}</a>
 {{/if}}
       </div>
 {{/if}}

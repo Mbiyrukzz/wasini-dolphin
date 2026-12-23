@@ -4,11 +4,19 @@ export type BookingStatus = 'requested' | 'confirmed' | 'declined' | 'cancelled'
 
 export interface BookingAttributes {
   id: number
-  user_id: number
+  /** null when the guest booked without an account. */
+  user_id: number | null
+  guest_name: string | null
+  guest_email: string | null
+  /** The language the guest used: 'en' or 'sw'. */
+  locale: string
+  /** 1 once the day-before email went out. */
+  reminded: number
   reference: string
   package_slug: string
   /** Name and price as they were when booked, so later edits don't rewrite history. */
   package_name: string
+  package_name_sw: string | null
   departure: string
   /** YYYY-MM-DD */
   trip_date: string
@@ -31,6 +39,7 @@ export class Booking extends Model {
     'reference',
     'package_slug',
     'package_name',
+    'package_name_sw',
     'departure',
     'trip_date',
     'adults',
@@ -40,5 +49,9 @@ export class Booking extends Model {
     'total_price',
     'status',
     'staff_note',
+    'guest_name',
+    'guest_email',
+    'locale',
+    'reminded',
   ]
 }

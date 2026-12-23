@@ -1,0 +1,162 @@
+page TripLink
+
+title "{{ t('Your trip') }} | Wasini Dolphin One"
+
+head
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+
+props
+  token: string
+
+load
+  trip: GET `/api/public/trips/${this.token}` required
+
+state
+  changed: null
+  phone: ""
+  busy: false
+  error: ""
+  poll: null
+
+computed
+  b() {
+    return this.changed ?? this.trip.data
+  }
+
+  label() {
+    const labels: Record<string, string> = { requested: t("Waiting for us to confirm"), confirmed: t("Confirmed"), declined: t("Not available"), cancelled: t("Cancelled") }
+    return labels[this.b.status] ?? this.b.status
+  }
+
+  guests() {
+    const adults = t("{count} adults", { count: this.b.adults })
+    return this.b.children > 0 ? adults + ", " + t("{count} children", { count: this.b.children }) : adults
+  }
+
+action
+  formatDay(value) {
+    return new Date(value + "T12:00:00Z").toLocaleDateString(getLocale() is "sw" ? "sw-KE" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  }
+
+  money(n) {
+    return "KES " + n.toLocaleString("en-KE")
+  }
+
+  async cancel() {
+    const question = this.b.paid > 0 ? t("Cancel this trip? Contact us about your deposit.") : t("Cancel this trip?")
+    if this.busy or not confirm(question) {
+      return null
+    }
+    this.busy = true
+    this.error = ""
+    const result = await useApi(`/api/public/trips/${this.token}/cancel`, { method: "POST" })
+    if result.ok {
+      this.changed = result.data
+    } else {
+      this.error = result.error ?? t("That didn’t work. Check your connection and try again.")
+    }
+    this.busy = false
+  }
+
+  async pay() {
+    if this.busy {
+      return null
+    }
+    this.busy = true
+    this.error = ""
+    const result = await useApi(`/api/public/trips/${this.token}/pay`, { method: "POST", body: { phone: this.phone } })
+    if result.ok {
+      this.changed = result.data
+      this.watchPayment()
+    } else {
+      this.error = result.error ?? t("That didn’t work. Check your connection and try again.")
+    }
+    this.busy = false
+  }
+
+  watchPayment() {
+    clearInterval(this.poll)
+    let left = 40
+    this.poll = setInterval(async () => {
+      left -= 1
+      const result = await useApi(`/api/public/trips/${this.token}`)
+      if result.ok {
+        this.changed = result.data
+      }
+      if left <= 0 or (result.ok and result.data.payment is not "pending") {
+        clearInterval(this.poll)
+      }
+    }, 4000)
+  }
+
+onMount
+  {
+    this.phone = this.b?.phone ?? ""
+    if this.b?.payment is "pending" {
+      this.watchPayment()
+    }
+  }
+
+onDestroy
+  {
+    clearInterval(this.poll)
+  }
+
+template
+{{#if b}}
+  <div class="wd-wrap py-12 md:py-16">
+    <div class="wd-book">
+      <div>
+        <span class="{{ `wd-status wd-status-${b.status}` }}">{{ label }}</span>
+        <h1 class="wd-h2 mt-4">{{ b.package_name }}</h1>
+        <p class="wd-lead">{{ t("{date}, from {place}", { date: formatDay(b.trip_date), place: b.departure }) }}</p>
+
+{{#if b.staff_note}}
+        <div class="wd-summary p-6 mt-8">
+          <h2 class="text-lg">{{ t("From the crew:") }}</h2>
+          <p class="mt-2 whitespace-pre-line leading-relaxed">{{ b.staff_note }}</p>
+        </div>
+{{#else if b.status is "requested"}}
+        <p class="wd-lead">{{ t("We will contact you to confirm the date, the price and where to meet. Please wait for that before you travel.") }}</p>
+{{/if}}
+
+{{#if b.paid > 0}}
+        <p class="tx-alert tx-alert-success mt-8" role="status">{{ t("Deposit paid: {amount}.", { amount: money(b.paid) }) }} {{ b.receipt ? t("M-Pesa receipt {receipt}.", { receipt: b.receipt }) : "" }}</p>
+{{#else if b.payment is "pending" and b.can_pay}}
+        <p class="tx-alert tx-alert-info mt-8" role="status">{{ t("Check your phone and enter your M-Pesa PIN. This page updates by itself.") }}</p>
+{{#else if b.can_pay}}
+        <form onsubmit.prevent="{{ pay() }}" novalidate class="wd-summary p-6 mt-8 grid gap-4">
+          <h2 class="text-xl">{{ t("Pay your deposit of {amount}", { amount: money(b.deposit) }) }}</h2>
+{{#if b.payment is "failed"}}
+          <p class="wd-error" role="status">{{ t("The last payment didn’t go through. You can try again.") }}</p>
+{{/if}}
+          <div class="wd-field">
+            <label for="p-phone" class="tx-label">{{ t("Safaricom number") }}</label>
+            <input id="p-phone" type="tel" autocomplete="tel" class="tx-input" bind:value="{{ phone }}" />
+          </div>
+          <div><button type="submit" disabled="{{ busy }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ busy ? t("Sending…") : t("Pay with M-Pesa") }}</button></div>
+        </form>
+{{/if}}
+
+{{#if error}}
+        <p role="alert" class="tx-alert tx-alert-error mt-6">{{ error }}</p>
+{{/if}}
+{{#if b.can_cancel}}
+        <button type="button" onclick="{{ cancel() }}" disabled="{{ busy }}" class="tx-btn tx-btn-danger mt-8">{{ t("Cancel trip") }}</button>
+        <p class="text-sm mt-3"><a class="tx-link" href="/cancellation">{{ t("Changes and cancellation") }}</a></p>
+{{/if}}
+      </div>
+
+      <aside class="wd-summary p-6">
+        <h2 class="text-xl">{{ t("Your trip") }}</h2>
+        <dl>
+          <dt>{{ t("Reference") }}</dt><dd>{{ b.reference }}</dd>
+          <dt>{{ t("Guests") }}</dt><dd>{{ guests }}</dd>
+          <dt>{{ t("Price") }}</dt><dd>{{ b.total_price is null ? t("To be confirmed") : money(b.total_price) }}</dd>
+        </dl>
+        <p class="text-sm text-muted mt-6">{{ t("Keep this link private: anyone who has it can see and cancel your trip.") }}</p>
+      </aside>
+    </div>
+  </div>
+{{/if}}

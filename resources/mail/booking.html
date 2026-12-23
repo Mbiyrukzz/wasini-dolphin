@@ -9,23 +9,31 @@
           <td style="padding:24px 32px 8px;">
             <h1 style="margin:0 0 8px;font-size:22px;line-height:28px;color:#022e6c;">{{ heading }}</h1>
             <p style="margin:0 0 20px;font-size:14px;line-height:22px;color:#3b5478;">{{ intro }}</p>
-            {{#if staffNote}}
-            <p style="margin:0 0 20px;padding:14px 16px;font-size:14px;line-height:22px;color:#022e6c;background:#eef6fb;border-radius:10px;white-space:pre-line;">{{ staffNote }}</p>
+            {{#if note}}
+            <p style="margin:0 0 20px;padding:14px 16px;font-size:14px;line-height:22px;color:#022e6c;background:#eef6fb;border-radius:10px;white-space:pre-line;">{{ note }}</p>
+            {{/if}}
+            {{#if deposit}}
+            <p style="margin:0 0 20px;font-size:14px;line-height:22px;font-weight:700;color:#022e6c;">{{ deposit }}</p>
             {{/if}}
           </td>
         </tr>
         <tr>
-          <td style="padding:0 32px 28px;font-size:14px;line-height:24px;color:#022e6c;">
-            <strong>Reference:</strong> {{ reference }}<br>
-            <strong>Trip:</strong> {{ trip }}<br>
-            <strong>Date:</strong> {{ date }}<br>
-            <strong>Leaving from:</strong> {{ departure }}<br>
-            <strong>Guests:</strong> {{ guests }}<br>
-            <strong>Price:</strong> {{ price }}<br>
-            <strong>Name:</strong> {{ guestName }}<br>
-            <strong>Email:</strong> {{ guestEmail }}<br>
-            <strong>Phone:</strong> {{ phone }}<br>
-            <strong>Notes:</strong> {{ notes }}
+          <td style="padding:0 32px 20px;font-size:14px;line-height:24px;color:#022e6c;">
+            {{#each rows}}
+            <strong>{{ label }}:</strong> {{ value }}<br>
+            {{/each}}
+            {{#if bringTitle}}
+            <p style="margin:18px 0 4px;"><strong>{{ bringTitle }}</strong></p>
+            {{#each bring}}
+            &bull; {{ item }}<br>
+            {{/each}}
+            {{/if}}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 32px 28px;">
+            <a href="{{ link }}" style="display:inline-block;padding:11px 20px;background:#0b5cb8;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;border-radius:9px;">{{ linkText }}</a>
+            <p style="margin:16px 0 0;font-size:12px;line-height:18px;color:#4a6486;">{{ keep }}</p>
           </td>
         </tr>
       </table>

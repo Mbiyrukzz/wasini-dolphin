@@ -1,11 +1,13 @@
 /**
- * The trips on sale. The website, the booking form and the API all read
- * this file: edit it, restart, and every page follows.
+ * The trips, before staff change anything. Prices, names and texts are
+ * edited on /staff/settings, and what is saved there wins over this file.
+ * Pictures, stops and packing lists are edited here.
  *
  * Prices are in Kenyan shillings, per person. `null` means "not set yet":
- * the site then says the price is confirmed on request. Set both to show
- * prices and a running total on the booking form.
+ * the site then says the price is confirmed on request.
  */
+import { swahili } from './packages.sw.js'
+
 export type Category = 'sea' | 'island'
 
 export interface TourPackage {
@@ -24,11 +26,24 @@ export interface TourPackage {
   bring: string[]
   priceAdult: number | null
   priceChild: number | null
+  /** Takes seats on the boat. Trips on land don't count towards its limit. */
+  usesBoat: boolean
+  sw: TripText
+}
+
+/** The parts of a trip that are written per language. */
+export interface TripText {
+  name: string
+  summary: string
+  description: string
+  imageAlt: string
+  stops: { title: string; text: string }[]
+  bring: string[]
 }
 
 export const departures = ['Shimoni', 'Diani Beach', 'Mombasa'] as const
 
-/** Most guests one online booking may have. */
+/** Most guests one online booking may have, until the number of seats is set. */
 export const MAX_GUESTS = 20
 
 export const packages: TourPackage[] = [
@@ -51,6 +66,8 @@ export const packages: TourPackage[] = [
     bring: ['Swimwear and a towel', 'Sunscreen and a hat', 'Shoes for walking', 'A dry bag for your phone'],
     priceAdult: null,
     priceChild: null,
+    usesBoat: true,
+    sw: swahili['wasini-island-day'],
   },
   {
     slug: 'dolphin-watching',
@@ -69,6 +86,8 @@ export const packages: TourPackage[] = [
     bring: ['Sunscreen and a hat', 'A light layer for the wind', 'A camera'],
     priceAdult: null,
     priceChild: null,
+    usesBoat: true,
+    sw: swahili['dolphin-watching'],
   },
   {
     slug: 'kisite-snorkelling',
@@ -87,6 +106,8 @@ export const packages: TourPackage[] = [
     bring: ['Swimwear and a towel', 'Reef-safe sunscreen', 'Your own mask, if you prefer it'],
     priceAdult: null,
     priceChild: null,
+    usesBoat: true,
+    sw: swahili['kisite-snorkelling'],
   },
   {
     slug: 'village-and-seafood',
@@ -105,6 +126,8 @@ export const packages: TourPackage[] = [
     bring: ['Comfortable shoes', 'Clothes that cover shoulders and knees for the village', 'Sunscreen'],
     priceAdult: null,
     priceChild: null,
+    usesBoat: true,
+    sw: swahili['village-and-seafood'],
   },
   {
     slug: 'shimoni-caves',
@@ -123,9 +146,7 @@ export const packages: TourPackage[] = [
     bring: ['Closed shoes with grip', 'Water'],
     priceAdult: null,
     priceChild: null,
+    usesBoat: false,
+    sw: swahili['shimoni-caves'],
   },
 ]
-
-export function findPackage(slug: unknown): TourPackage | undefined {
-  return packages.find((p) => p.slug === slug)
-}

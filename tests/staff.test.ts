@@ -87,13 +87,13 @@ test('a declined or guest-cancelled booking is final', async () => {
 })
 
 test('the page asks for a price, confirms, and turns others away', async () => {
-  const row = { id: 7, reference: 'WD1-AAAAAA', package_name: 'Dolphin Watching', departure: 'Shimoni', trip_date: '2027-03-04', adults: 2, children: 0, phone: '+254700000000', notes: null, staff_note: null, total_price: null, status: 'requested', guest_name: 'Amina', guest_email: 'amina@example.com' }
+  const row = { id: 7, reference: 'WD1-AAAAAA', package_name: 'Dolphin Watching', departure: 'Shimoni', trip_date: '2027-03-04', adults: 2, children: 0, phone: '+254700000000', notes: null, staff_note: null, total_price: null, status: 'requested', guest_name: 'Amina', guest_email: 'amina@example.com', paid: 0, receipt: null, uses_boat: true, token: 'x' }
   let sent: unknown = null
   const view = await render('app/pages/staff.tyx', {
     url: '/staff',
     api: {
       'GET /api/me': { id: 1, email: 'crew@example.com', is_staff: true },
-      'GET /api/staff/bookings': { today: '2027-01-01', bookings: [row] },
+      'GET /api/staff/bookings': { today: '2027-01-01', seats: null, bookings: [row] },
       'POST /api/staff/bookings/:id/confirm': (req: { body: unknown }) => {
         sent = req.body
         return { ...row, status: 'confirmed', total_price: 9000 }
@@ -106,7 +106,7 @@ test('the page asks for a price, confirms, and turns others away', async () => {
   assert.equal(sent, null)
   await view.type('#s-price', 9000)
   await view.submit('form')
-  assert.deepEqual(sent, { note: '', total_price: 9000 })
+  assert.deepEqual(sent, { note: '', total_price: 9000, overbook: false })
   assert.match(view.text(), /To confirm \(0\).*Confirmed \(1\)/)
 
   const denied = await render('app/pages/staff.tyx', {

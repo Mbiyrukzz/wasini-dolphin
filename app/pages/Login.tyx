@@ -3,7 +3,7 @@ page Login
 import { IconCheck } from "tylix-icons"
 import PasskeyButton from "./components/PasskeyButton"
 
-title "Log in | Wasini Dolphin One"
+title "{{ t('Log in') }} | Wasini Dolphin One"
 
 needs
   Auth
@@ -14,14 +14,14 @@ state
   remember: false
   error: ""
   notice: ""
+  needsLink: false
   submitting: false
-  perks: [
-    "See every trip you have booked",
-    "Check whether we have confirmed it",
-    "Cancel online if your plans change"
-  ]
 
 computed
+  perks() {
+    return [t("See every trip you have booked"), t("Check whether we have confirmed it"), t("Cancel online if your plans change")]
+  }
+
   registerHref() {
     return "/register" + (/^\?next=/.test(window.location.search) ? window.location.search : "")
   }
@@ -33,8 +33,7 @@ action
     if /^\/[A-Za-z0-9]/.test(next) {
       return next
     }
-    // Someone who was booking when they signed up goes back to it.
-    return localStorage.getItem("wd:booking") ? "/book" : "/dashboard"
+    return "/dashboard"
   }
 
   setField(field, value) {
@@ -47,10 +46,10 @@ action
 
   validate() {
     if not /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.email) {
-      return "Enter a valid email address."
+      return t("Enter a valid email address.")
     }
     if this.password.length is 0 {
-      return "Enter your password."
+      return t("Enter your password.")
     }
     return ""
   }
@@ -58,10 +57,10 @@ action
   messageFor(result) {
     switch result.status {
       case 401 {
-        return "Invalid email or password."
+        return t("Invalid email or password.")
       }
       case 403 {
-        return "Confirm your email first. Open the link we sent you, then log in."
+        return t("Confirm your email first. Open the link we sent you, then log in.")
       }
       case 422 {
         const errors = result.data?.errors
@@ -69,14 +68,34 @@ action
           const firstField = Object.keys(errors)[0]
           return errors[firstField][0]
         }
-        return "Check your details and try again."
+        return t("Check your details and try again.")
       }
       case 429 {
-        return "Too many attempts. Wait a minute and try again."
+        return t("Too many attempts. Wait a minute and try again.")
       }
       default {
-        return result.error ?? "Could not log in. Try again."
+        return result.error ?? t("Could not log in. Try again.")
       }
+    }
+  }
+
+  async sendLink() {
+    const emailBox: any = document.getElementById("email")
+    this.email = emailBox?.value ?? this.email
+    this.notice = ""
+    if not /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.email) {
+      this.error = t("Enter a valid email address.")
+      return null
+    }
+    this.submitting = true
+    const result = await useApi("/api/auth/resend-verification", { method: "POST", body: { email: this.email } })
+    this.submitting = false
+    if result.ok {
+      this.error = ""
+      this.needsLink = false
+      this.notice = t("If that address still needs confirming, a new link is on its way.")
+    } else {
+      this.error = result.status is 429 ? t("Too many requests. Wait a minute and try again.") : t("Could not send the link. Try again.")
     }
   }
 
@@ -108,9 +127,10 @@ action
         window.location.href = this.nextPage()
       } else {
         this.error = this.messageFor(result)
+        this.needsLink = result.status is 403
       }
     } catch (err) {
-      this.error = "Network error. Check your connection and try again."
+      this.error = t("Network error. Check your connection and try again.")
     } finally {
       if not succeeded {
         this.submitting = false
@@ -122,10 +142,11 @@ onMount
   {
     const verified = new URLSearchParams(window.location.search).get("verified")
     if verified is "1" {
-      this.notice = "Your email is confirmed. You can log in now."
+      this.notice = t("Your email is confirmed. You can log in now.")
     }
     if verified is "0" {
-      this.error = "That link has expired or was already replaced. Log in, or sign up again to get a new one."
+      this.error = t("That link has expired. Enter your email and we will send you a new one.")
+      this.needsLink = true
     }
     if Auth.user {
       window.location.href = this.nextPage()
@@ -137,8 +158,8 @@ template
     <div class="tx-auth tx-glow">
 
       <div class="tx-auth-aside">
-        <h2 class="text-2xl font-semibold tracking-tight mb-3">Welcome back</h2>
-        <p class="text-sm text-muted mb-8 leading-relaxed">Log in to see your trips.</p>
+        <h2 class="text-2xl font-semibold tracking-tight mb-3">{{ t("Welcome back") }}</h2>
+        <p class="text-sm text-muted mb-8 leading-relaxed">{{ t("Log in to see your trips.") }}</p>
         <ul class="space-y-3">
 {{#each perk in perks}}
           <li class="flex items-start gap-2.5 text-sm text-soft">
@@ -151,8 +172,8 @@ template
 
       <div class="tx-auth-form">
         <div class="w-full max-w-sm">
-          <h1 class="text-2xl font-semibold tracking-tight mb-1">Log in</h1>
-          <p class="text-sm text-muted mb-8">See your trips or book a new one.</p>
+          <h1 class="text-2xl font-semibold tracking-tight mb-1">{{ t("Log in") }}</h1>
+          <p class="text-sm text-muted mb-8">{{ t("See your trips or book a new one.") }}</p>
 
 {{#if notice}}
           <p role="status" class="tx-alert tx-alert-success">{{ notice }}</p>
@@ -163,7 +184,7 @@ template
           </div>
 {{/if}}
 
-          <label for="email" class="tx-label">Email</label>
+          <label for="email" class="tx-label">{{ t("Email") }}</label>
           <input
             id="email"
             name="email"
@@ -177,7 +198,7 @@ template
             class="tx-input"
           />
 
-          <label for="password" class="tx-label">Password</label>
+          <label for="password" class="tx-label">{{ t("Password") }}</label>
           <input
             id="password"
             name="password"
@@ -198,9 +219,9 @@ template
                 onclick="{{ toggleRemember() }}"
                 class="rounded border-line-strong bg-canvas text-mint focus:ring-aqua"
               />
-              Remember me
+              {{ t("Remember me") }}
             </label>
-            <a href="/forgot-password" class="text-sm tx-link">Forgot password?</a>
+            <a href="/forgot-password" class="text-sm tx-link">{{ t("Forgot password?") }}</a>
           </div>
 
           <button
@@ -208,13 +229,17 @@ template
             disabled="{{ submitting }}"
             class="tx-btn tx-btn-primary tx-btn-block"
           >
-            {{ submitting ? 'Logging in…' : 'Log in' }}
+            {{ submitting ? t('Logging in…') : t('Log in') }}
           </button>
+
+{{#if needsLink}}
+          <button type="button" onclick="{{ sendLink() }}" disabled="{{ submitting }}" class="tx-btn tx-btn-outline tx-btn-block mt-3">{{ t("Send me a new link") }}</button>
+{{/if}}
 
           <PasskeyButton returnTo="{{ nextPage() }}" />
 
           <p class="text-sm text-muted text-center mt-6">
-            Need an account? <a href="{{ registerHref }}" class="tx-link">Sign up</a>
+            {{ t("Need an account?") }} <a href="{{ registerHref }}" class="tx-link">{{ t("Sign up") }}</a>
           </p>
         </div>
       </div>

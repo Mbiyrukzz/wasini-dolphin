@@ -4,11 +4,22 @@ import { IconCheck, IconArrowLeft } from "tylix-icons"
 
 title "{{ trip.data?.name ?? 'Trip' }} | Wasini Dolphin One"
 
+head
+  <meta name="description" content="{{ trip.data?.summary ?? '' }}">
+  <link rel="canonical" href="{{ (catalogue.data?.origin ?? '') + '/packages/' + slug }}">
+  <meta property="og:site_name" content="Wasini Dolphin One">
+  <meta property="og:title" content="{{ trip.data?.name ?? 'Wasini Dolphin One' }}">
+  <meta property="og:description" content="{{ trip.data?.summary ?? '' }}">
+  <meta property="og:url" content="{{ (catalogue.data?.origin ?? '') + '/packages/' + slug }}">
+  <meta property="og:image" content="{{ (catalogue.data?.origin ?? '') + '/images/share.jpg' }}">
+  <meta name="twitter:card" content="summary_large_image">
+
 props
   slug: string
 
 load
-  trip: GET `/api/public/packages/${this.slug}` required
+  trip: GET `/api/public/packages/${this.slug}?lang=${getLocale()}` required
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
 
 action
   price(amount) {
@@ -18,14 +29,14 @@ action
 template
 {{#if trip.data}}
   <article class="wd-wrap py-10 md:py-14">
-    <a href="/#trips" class="inline-flex items-center gap-2 text-sm tx-link mb-6"><IconArrowLeft class="w-4 h-4" /> All trips</a>
+    <a href="/#trips" class="inline-flex items-center gap-2 text-sm tx-link mb-6"><IconArrowLeft class="w-4 h-4" /> {{ t("All trips") }}</a>
     <div class="wd-book">
       <div>
         <img src="{{ trip.data.image }}" alt="{{ trip.data.imageAlt }}" class="w-full object-cover rounded-2xl" style="aspect-ratio:16/10" />
         <h1 class="wd-h2 mt-8">{{ trip.data.name }}</h1>
         <p class="wd-lead">{{ trip.data.description }}</p>
 
-        <h2 class="text-2xl mt-12">What happens</h2>
+        <h2 class="text-2xl mt-12">{{ t("What happens") }}</h2>
         <ol class="wd-route" style="margin-top:1.5rem">
 {{#each stop in trip.data.stops}}
           <li>
@@ -39,16 +50,16 @@ template
       <aside class="wd-summary p-6 lg:sticky lg:top-28">
 {{#if trip.data.priceAdult}}
         <p class="text-2xl font-bold">{{ price(trip.data.priceAdult) }}</p>
-        <p class="text-soft">per adult</p>
+        <p class="text-soft">{{ t("per adult") }}</p>
 {{#if trip.data.priceChild}}
-        <p class="text-soft mt-1">{{ price(trip.data.priceChild) }} per child</p>
+        <p class="text-soft mt-1">{{ t("{price} per child", { price: price(trip.data.priceChild) }) }}</p>
 {{/if}}
 {{#else}}
-        <p class="text-2xl font-bold">Price on request</p>
-        <p class="text-soft mt-1 leading-relaxed">Send a booking request and we will confirm the price with you before anything is final.</p>
+        <p class="text-2xl font-bold">{{ t("Price on request") }}</p>
+        <p class="text-soft mt-1 leading-relaxed">{{ t("Send a booking request and we will confirm the price with you before anything is final.") }}</p>
 {{/if}}
-        <a href="{{ `/book?package=${trip.data.slug}` }}" class="tx-btn tx-btn-primary tx-btn-block wd-btn-lg mt-6">Book this trip</a>
-        <h2 class="text-lg mt-8">What to bring</h2>
+        <a href="{{ `/book?package=${trip.data.slug}` }}" class="tx-btn tx-btn-primary tx-btn-block wd-btn-lg mt-6">{{ t("Book this trip") }}</a>
+        <h2 class="text-lg mt-8">{{ t("What to bring") }}</h2>
         <ul class="wd-checks" style="margin:1rem 0 0">
 {{#each item in trip.data.bring}}
           <li><IconCheck /> {{ item }}</li>

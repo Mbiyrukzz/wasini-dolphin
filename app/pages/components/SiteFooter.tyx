@@ -1,18 +1,25 @@
 component SiteFooter
 
+import { IconChatBubble } from "tylix-icons"
+
 load
-  catalogue: GET "/api/public/catalogue"
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
 
 computed
+  site() {
+    return this.catalogue.data?.site ?? {}
+  }
+
+  trips() {
+    return this.catalogue.data?.packages ?? []
+  }
+
   contacts() {
-    // Only what is filled in in app/data/site.ts.
-    const site = this.catalogue.data?.site ?? {}
+    // Only what staff filled in on /staff/settings.
+    const site = this.site
     const list = []
     if site.phone {
       list.push({ label: site.phone, href: "tel:" + site.phone.replace(/[^+\d]/g, "") })
-    }
-    if site.whatsapp {
-      list.push({ label: "WhatsApp", href: "https://wa.me/" + site.whatsapp.replace(/\D/g, "") })
     }
     if site.email {
       list.push({ label: site.email, href: "mailto:" + site.email })
@@ -26,8 +33,21 @@ computed
     return list
   }
 
-  trips() {
-    return this.catalogue.data?.packages ?? []
+  whatsappLink() {
+    if not this.site.whatsapp {
+      return ""
+    }
+    // Names the trip being looked at, so the chat starts with the subject.
+    const slug = window.location.pathname.split("/packages/")[1] ?? new URLSearchParams(window.location.search).get("package") ?? ""
+    const trip = this.trips.find(p => p.slug is slug)
+    const text = trip ? t("Hello, I have a question about {trip}.", { trip: trip.name }) : t("Hello, I have a question about your trips.")
+    return "https://wa.me/" + this.site.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(text)
+  }
+
+action
+  speak(locale) {
+    setLocale(locale)
+    window.location.reload()
   }
 
 template
@@ -35,12 +55,16 @@ template
     <div class="wd-scroll" aria-hidden="true"></div>
     <div class="wd-wrap wd-footer-grid">
       <div>
-        <h2>Karibu aboard.</h2>
-        <p class="mt-5 mb-7 max-w-md leading-relaxed" style="color:#c4d2df">Pick a day, tell us who is coming, and we will get back to you to confirm it.</p>
-        <a href="/book" class="tx-btn wd-btn-white wd-btn-lg" style="color:#022e6c;text-decoration:none">Book a trip</a>
+        <h2>{{ t("Karibu aboard.") }}</h2>
+        <p class="mt-5 mb-7 max-w-md leading-relaxed" style="color:#c4d2df">{{ t("Pick a day, tell us who is coming, and we will get back to you to confirm it.") }}</p>
+        <a href="/book" class="tx-btn wd-btn-white wd-btn-lg" style="color:#022e6c;text-decoration:none">{{ t("Book a trip") }}</a>
+        <div class="flex gap-2 mt-8" role="group" aria-label="Language / Lugha">
+          <button type="button" class="wd-lang" lang="en" aria-pressed="{{ getLocale() is 'en' ? 'true' : 'false' }}" onclick="{{ speak('en') }}">English</button>
+          <button type="button" class="wd-lang" lang="sw" aria-pressed="{{ getLocale() is 'sw' ? 'true' : 'false' }}" onclick="{{ speak('sw') }}">Kiswahili</button>
+        </div>
       </div>
       <div>
-        <h3>Trips</h3>
+        <h3>{{ t("Trips") }}</h3>
         <ul>
 {{#each trip in trips}}
           <li><a href="{{ `/packages/${trip.slug}` }}">{{ trip.name }}</a></li>
@@ -49,21 +73,24 @@ template
       </div>
       <div>
 {{#if contacts.length > 0}}
-        <h3>Talk to us</h3>
+        <h3>{{ t("Talk to us") }}</h3>
         <ul class="mb-8">
 {{#each c in contacts}}
           <li><a href="{{ c.href }}">{{ c.label }}</a></li>
 {{/each}}
         </ul>
 {{/if}}
-        <h3>Your account</h3>
+        <h3>{{ t("Good to know") }}</h3>
         <ul>
-          <li><a href="/dashboard">My trips</a></li>
-          <li><a href="/login">Log in</a></li>
-          <li><a href="/register">Create an account</a></li>
+          <li><a href="/dashboard">{{ t("My trips") }}</a></li>
+          <li><a href="/cancellation">{{ t("Changes and cancellation") }}</a></li>
+          <li><a href="/privacy">{{ t("Privacy") }}</a></li>
         </ul>
       </div>
     </div>
     <div class="wd-ochre-line" aria-hidden="true"></div>
     <div class="wd-hullname" aria-hidden="true">Dolphin One</div>
   </footer>
+{{#if whatsappLink}}
+  <a class="wd-whatsapp" href="{{ whatsappLink }}" target="_blank" rel="noopener"><IconChatBubble class="w-5 h-5" /> WhatsApp</a>
+{{/if}}

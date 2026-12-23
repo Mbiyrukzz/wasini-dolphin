@@ -7,13 +7,16 @@ props
 
 state
   category: "all"
-  filters: [
-    { id: "all", label: "All trips" },
-    { id: "sea", label: "On the water" },
-    { id: "island", label: "On land" }
-  ]
 
 computed
+  filters() {
+    return [
+      { id: "all", label: t("All trips") },
+      { id: "sea", label: t("On the water") },
+      { id: "island", label: t("On land") }
+    ]
+  }
+
   shown() {
     if this.category is "all" {
       return this.packages
@@ -27,7 +30,7 @@ action
   }
 
   price(p) {
-    return p.priceAdult ? "KES " + p.priceAdult.toLocaleString("en-KE") + " per adult" : "Price on request"
+    return p.priceAdult ? t("KES {price} per adult", { price: p.priceAdult.toLocaleString("en-KE") }) : t("Price on request")
   }
 
   cardClass(p) {
@@ -37,8 +40,8 @@ action
 template
   <section id="trips" class="wd-section wd-after-hero">
     <div class="wd-wrap">
-      <h2 class="wd-h2">Choose your trip</h2>
-      <div class="flex flex-wrap gap-2 mt-6" role="group" aria-label="Filter trips">
+      <h2 class="wd-h2">{{ t("Choose your trip") }}</h2>
+      <div class="flex flex-wrap gap-2 mt-6" role="group" aria-label="{{ t('Filter trips') }}">
 {{#each f in filters}}
         <button type="button" class="wd-filter" aria-pressed="{{ category is f.id ? 'true' : 'false' }}" onclick="{{ pick(f.id) }}">{{ f.label }}</button>
 {{/each}}

@@ -10,14 +10,14 @@ props
 template
   <section class="wd-hero">
     <div class="wd-wrap wd-hero-copy">
-      <h1>Out to Wasini on Dolphin One</h1>
-      <p>Boat trips to Wasini Island and Kisite-Mpunguti Marine Park, from Shimoni, Diani Beach and Mombasa.</p>
+      <h1>{{ t("Out to Wasini on Dolphin One") }}</h1>
+      <p>{{ t("Boat trips to Wasini Island and Kisite-Mpunguti Marine Park, from Shimoni, Diani Beach and Mombasa.") }}</p>
     </div>
 
     <div class="wd-wrap wd-booker-slot">
-      <form class="wd-booker" action="/book" method="get" aria-label="Start a booking">
+      <form class="wd-booker" action="/book" method="get" aria-label="{{ t('Start a booking') }}">
         <label>
-          <span>Trip</span>
+          <span>{{ t("Trip") }}</span>
           <select name="package">
 {{#each p in packages}}
             <option value="{{ p.slug }}">{{ p.name }}</option>
@@ -25,7 +25,7 @@ template
           </select>
         </label>
         <label>
-          <span>Leaving from</span>
+          <span>{{ t("Leaving from") }}</span>
           <select name="from">
 {{#each d in departures}}
             <option value="{{ d }}">{{ d }}</option>
@@ -33,14 +33,14 @@ template
           </select>
         </label>
         <label>
-          <span>Date</span>
+          <span>{{ t("Date") }}</span>
           <input type="date" name="date" min="{{ firstDay }}" max="{{ lastDay }}" />
         </label>
         <label style="border:0">
-          <span>Adults</span>
+          <span>{{ t("Adults") }}</span>
           <input type="number" name="adults" min="1" max="{{ maxGuests }}" value="2" />
         </label>
-        <button type="submit" class="tx-btn tx-btn-primary">Book now</button>
+        <button type="submit" class="tx-btn tx-btn-primary">{{ t("Book now") }}</button>
       </form>
     </div>
   </section>

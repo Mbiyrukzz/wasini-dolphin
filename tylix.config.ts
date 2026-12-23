@@ -1,9 +1,18 @@
 import { defineConfig } from "@tylix/shared";
+import { packages } from "./app/data/packages.js";
 
 export default defineConfig({
   // Pages arrive with their content already in the HTML, for search engines
   // and slow phones.
   ssr: true,
+  // app/lang: English is the default, Swahili for browsers set to it or
+  // anyone who picks it in the footer.
+  i18n: { default: "en", locales: ["en", "sw"] },
+  // sitemap.xml and robots.txt, with APP_URL as the address.
+  sitemap: { exclude: ["/dashboard", "/staff", "/staff/**", "/login", "/register", "/forgot-password", "/reset-password", "/trip/**"] },
+  export: {
+    paths: { "packages.$slug": () => packages.map((p) => ({ slug: p.slug })) },
+  },
   // Installable app and offline support (@tylix/pwa). Tylix serves the
   // manifest and the service worker; icons and offline.html are in public/.
   // Pages are never cached (they can hold a signed-in user's data): offline

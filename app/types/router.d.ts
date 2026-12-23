@@ -11,12 +11,20 @@ interface TylixPages {
   "register": { path: "/register"; params: {}; search: {} }
   /** app/pages/book.tyx */
   "book": { path: "/book"; params: {}; search: {} }
+  /** app/pages/cancellation.tyx */
+  "cancellation": { path: "/cancellation"; params: {}; search: {} }
   /** app/pages/forgot-password.tyx */
   "forgot-password": { path: "/forgot-password"; params: {}; search: {} }
+  /** app/pages/privacy.tyx */
+  "privacy": { path: "/privacy"; params: {}; search: {} }
   /** app/pages/reset-password.tyx */
   "reset-password": { path: "/reset-password"; params: {}; search: {} }
+  /** app/pages/staff/settings.tyx */
+  "staff.settings": { path: "/staff/settings"; params: {}; search: {} }
   /** app/pages/staff.tyx */
   "staff": { path: "/staff"; params: {}; search: {} }
   /** app/pages/packages/[slug].tyx */
   "packages.$slug": { path: "/packages/:slug"; params: { slug: string }; search: {} }
+  /** app/pages/trip/[token].tyx */
+  "trip.$token": { path: "/trip/:token"; params: { token: string }; search: {} }
 }

@@ -1,0 +1,72 @@
+import type { TripText } from './packages.js'
+
+/** The trips in Swahili. */
+export const swahili: Record<string, TripText> = {
+  'wasini-island-day': {
+    name: 'Siku Nzima Kisiwani Wasini',
+    summary: 'Pomboo, miamba ya matumbawe, chakula cha baharini na kijiji, vyote kwa siku moja.',
+    description:
+      'Hii ni safari yetu ya siku nzima. Tunaondoka Shimoni kwa boti, tunatafuta pomboo tukielekea Hifadhi ya Bahari ya Kisite-Mpunguti, tunasimama kuogelea juu ya matumbawe, kisha tunavuka hadi Kisiwa cha Wasini kwa chakula cha baharini na matembezi kijijini.',
+    imageAlt: 'Boti nyeusi ya Dolphin I kwenye mchanga mweupe kando ya bahari ya samawati',
+    stops: [
+      { title: 'Panda boti Shimoni', text: 'Kutana na wahudumu, vaa jaketi la kuokoa maisha na utafute kiti kivulini.' },
+      { title: 'Tafuta pomboo', text: 'Tunakwenda polepole na kukaa umbali mzuri tunapowaona.' },
+      { title: 'Ogelea Kisite', text: 'Shuka kwa ngazi uone matumbawe ndani ya hifadhi.' },
+      { title: 'Chakula Wasini', text: 'Chakula cha mchana cha baharini kisiwani.' },
+      { title: 'Tembea kijijini', text: 'Kutana na wenyeji kabla ya safari ya kurudi.' },
+    ],
+    bring: ['Nguo za kuogelea na taulo', 'Mafuta ya kujikinga na jua na kofia', 'Viatu vya kutembea', 'Mfuko usioingiza maji kwa simu yako'],
+  },
+  'dolphin-watching': {
+    name: 'Kutazama Pomboo',
+    summary: 'Safari ya utulivu baharini yenye kazi moja: kuwatafuta pomboo.',
+    description:
+      'Kwa wale ambao hawataki kulowa. Tunapeleka boti kwenye maji yanayozunguka Wasini na kutumia muda kuwatafuta pomboo. Ni wanyama wa porini, kwa hivyo hatuwezi kuahidi kwamba tutawaona.',
+    imageAlt: 'Wageni wenye majaketi ya kuokoa maisha chini ya kivuli cha Dolphin I baharini',
+    stops: [
+      { title: 'Panda boti Shimoni', text: 'Vaa jaketi la kuokoa maisha, kisha tupite kisiwa.' },
+      { title: 'Tafuta kwenye mkondo', text: 'Wahudumu wanaangalia maji na kuelekea pomboo wanakopita kwa kawaida.' },
+      { title: 'Tazama kwa utulivu', text: 'Injini chini, kamera tayari, bila kuwafukuza.' },
+    ],
+    bring: ['Mafuta ya kujikinga na jua na kofia', 'Nguo nyepesi ya kujikinga na upepo', 'Kamera'],
+  },
+  'kisite-snorkelling': {
+    name: 'Kuogelea Kisite',
+    summary: 'Muda ndani ya maji juu ya matumbawe katika Hifadhi ya Bahari ya Kisite-Mpunguti.',
+    description:
+      'Muda zaidi kwenye matumbawe, bila haraka. Tunakupeleka Hifadhi ya Bahari ya Kisite-Mpunguti na kukupa muda wa kutosha majini. Tuambie unapoweka nafasi kama kuna mtu ambaye hajawahi kuogelea kwa barakoa au si mwogeleaji hodari.',
+    imageAlt: 'Waogeleaji kando ya boti kwenye maji ya kina kifupi, mbele yake ikiwa na michoro ya samawati na nyeupe',
+    stops: [
+      { title: 'Panda boti Shimoni', text: 'Maelezo mafupi ya usalama kabla ya kuondoka.' },
+      { title: 'Vuka hadi hifadhi', text: 'Angalia pomboo njiani.' },
+      { title: 'Ogelea kwenye matumbawe', text: 'Ingia kwa ngazi, na urudi botini unapotaka kupumzika.' },
+    ],
+    bring: ['Nguo za kuogelea na taulo', 'Mafuta ya jua yasiyodhuru matumbawe', 'Barakoa yako mwenyewe, ukipenda'],
+  },
+  'village-and-seafood': {
+    name: 'Kijiji na Chakula cha Baharini',
+    summary: 'Vuka hadi Wasini, tembea kijijini na ufurahie chakula cha baharini.',
+    description:
+      'Siku tulivu kwa wanaopenda chakula na mazungumzo kuliko kuogelea. Tunavuka kutoka Shimoni hadi Kisiwa cha Wasini, tunatembea kijijini na mwongozaji, kisha tunakaa kwa chakula cha baharini.',
+    imageAlt: 'Mchoro wa mashua karibu na kisiwa chenye minazi na nyumba',
+    stops: [
+      { title: 'Vuka kutoka Shimoni', text: 'Safari ya boti hadi kisiwani.' },
+      { title: 'Tembea kijijini', text: 'Ona maisha ya kila siku Wasini bila haraka.' },
+      { title: 'Chakula cha baharini', text: 'Tuambie kuhusu mzio wa chakula unapoweka nafasi.' },
+    ],
+    bring: ['Viatu vizuri vya kutembea', 'Nguo zinazofunika mabega na magoti ukiwa kijijini', 'Mafuta ya kujikinga na jua'],
+  },
+  'shimoni-caves': {
+    name: 'Mapango ya Watumwa Shimoni',
+    summary: 'Tembelea mapango ya pwani na historia nzito iliyomo.',
+    description:
+      'Mapango ya Shimoni yanahusishwa na biashara ya utumwa katika pwani hii. Tunatembelea tukiwa na muda wa kusikiliza na kuuliza maswali. Ni mahali pa heshima, na inafaa kuunganishwa na safari ya Wasini.',
+    imageAlt: 'Mchoro wa watu wawili wakisimama kwenye mlango wenye mwanga wa pango lenye giza',
+    stops: [
+      { title: 'Kutana Shimoni', text: 'Mapango yapo kijijini, karibu na ufuo.' },
+      { title: 'Tembelea mapango', text: 'Sikia yaliyotokea hapa na kando ya pwani.' },
+      { title: 'Muda Shimoni', text: 'Tembea kando ya maji kabla ya kurudi.' },
+    ],
+    bring: ['Viatu vilivyofungwa visivyoteleza', 'Maji ya kunywa'],
+  },
+}

@@ -10,6 +10,8 @@ state
   denied: false
   today: ""
   bookings: []
+  seats: null
+  full: false
   view: "waiting"
   error: ""
   openId: 0
@@ -65,11 +67,33 @@ action
     this.price = b.total_price ?? ""
     this.note = ""
     this.formError = ""
+    this.full = false
   }
 
   close() {
     this.openId = 0
     this.formError = ""
+  }
+
+  boatLine(b) {
+    // How full the boat already is that day, without this booking.
+    if not b.uses_boat or b.trip_date < this.today or not (b.status is "requested" or b.status is "confirmed") {
+      return ""
+    }
+    const sum = (list) => list.reduce((n, x) => n + x.adults + x.children, 0)
+    const same = this.bookings.filter(x => x.trip_date is b.trip_date and x.uses_boat and x.id is not b.id)
+    const taken = sum(same.filter(x => x.status is "confirmed"))
+    const waiting = sum(same.filter(x => x.status is "requested"))
+    const line = this.seats is null ? `${taken} other guests confirmed that day` : `${taken} of ${this.seats} seats taken by others that day`
+    return waiting > 0 ? `${line}, ${waiting} more waiting` : line
+  }
+
+  overfull(b) {
+    if this.seats is null or not b.uses_boat {
+      return false
+    }
+    const others = this.bookings.filter(x => x.trip_date is b.trip_date and x.uses_boat and x.id is not b.id and x.status is "confirmed")
+    return others.reduce((n, x) => n + x.adults + x.children, 0) + b.adults + b.children > this.seats
   }
 
   formatDay(value) {
@@ -86,6 +110,7 @@ action
     if result.ok {
       this.today = result.data.today
       this.bookings = result.data.bookings
+      this.seats = result.data.seats
     } else if result.status is 403 {
       this.denied = true
     } else {
@@ -104,6 +129,7 @@ action
         return null
       }
       body.total_price = Number(this.price)
+      body.overbook = this.full
     }
     this.saving = true
     this.formError = ""
@@ -114,6 +140,9 @@ action
     } else if result.status is 422 {
       const errors = result.data?.errors ?? {}
       this.formError = errors[Object.keys(errors)[0]]?.[0] ?? "Check the form and try again."
+    } else if result.data?.code is "FULL" {
+      this.full = true
+      this.formError = result.error
     } else {
       this.formError = result.error ?? "That didn't save. Check your connection and try again."
     }
@@ -132,8 +161,11 @@ onMount
 
 template
 {{#if ready}}
-  <div class="wd-wrap py-12 md:py-16">
-    <h1 class="wd-h2">Bookings</h1>
+  <div class="wd-wrap py-12 md:py-16" data-staff>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <h1 class="wd-h2">Bookings</h1>
+      <a href="/staff/settings" class="tx-btn tx-btn-outline">Prices and settings</a>
+    </div>
 {{#if denied}}
     <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
     <a href="/dashboard" class="tx-btn tx-btn-primary wd-btn-lg mt-8">See my trips</a>
@@ -160,6 +192,9 @@ template
             <h2 class="text-xl mt-3">{{ formatDay(b.trip_date) }}</h2>
             <p class="mt-1">{{ b.package_name }}</p>
             <p class="text-soft">{{ guests(b) }}, from {{ b.departure }}</p>
+{{#if boatLine(b)}}
+            <p class="{{ overfull(b) ? 'wd-error' : 'text-sm text-muted mt-1' }}">{{ boatLine(b) }}{{ overfull(b) ? ". This group does not fit." : "" }}</p>
+{{/if}}
           </div>
           <div class="min-w-0">
             <p class="font-semibold">{{ b.guest_name }}</p>
@@ -171,6 +206,12 @@ template
           </div>
           <div class="md:text-right">
             <p class="font-semibold">{{ b.total_price is null ? "No price yet" : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
+{{#if b.paid > 0}}
+            <p class="text-sm mt-1">Deposit paid: KES {{ b.paid.toLocaleString("en-KE") }}{{ b.receipt ? " (" + b.receipt + ")" : "" }}</p>
+{{#if b.status is "cancelled"}}
+            <p class="wd-error">Refund it by hand if it is due.</p>
+{{/if}}
+{{/if}}
 {{#if openId is not b.id and b.trip_date >= today}}
             <div class="flex flex-wrap gap-2 mt-4 md:justify-end">
 {{#if b.status is "requested"}}
@@ -209,7 +250,7 @@ template
           <p class="wd-error" role="alert">{{ formError }}</p>
 {{/if}}
           <div class="flex flex-wrap gap-2">
-            <button type="submit" disabled="{{ saving }}" class="{{ mode is 'confirm' ? 'tx-btn tx-btn-primary' : 'tx-btn tx-btn-danger' }}">{{ saving ? "Saving…" : words[mode].button }}</button>
+            <button type="submit" disabled="{{ saving }}" class="{{ mode is 'confirm' ? 'tx-btn tx-btn-primary' : 'tx-btn tx-btn-danger' }}">{{ saving ? "Saving…" : (full ? "Confirm anyway" : words[mode].button) }}</button>
             <button type="button" onclick="{{ close() }}" class="tx-btn tx-btn-ghost">Back</button>
           </div>
         </form>

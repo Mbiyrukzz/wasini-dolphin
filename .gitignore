@@ -2,6 +2,9 @@ node_modules/
 database.sqlite
 database.sqlite-wal
 database.sqlite-shm
+database.test.sqlite
+database.test.sqlite-wal
+database.test.sqlite-shm
 .env
 dist/
 storage/logs/*.log

@@ -45,12 +45,13 @@ export class PasswordReset extends Model {
     // One indexed lookup by hash (token_hash is unique), never a table scan.
     static async findValid(rawToken: string, email: string): Promise<PasswordResetAttributes | null> {
         if (typeof rawToken !== "string" || !RAW_TOKEN.test(rawToken)) return null;
-        const record = (await this.query().where("token_hash", this.hash(rawToken)).first()) as PasswordResetAttributes | null;
+        // The database compares the times: read back from MySQL they are off
+        // by the server's timezone, which made fresh links look expired.
+        const record = (await this.query().where("token_hash", this.hash(rawToken)).where("expires_at", ">", new Date().toISOString()).first()) as PasswordResetAttributes | null;
 
         if (!record) return null;
         if (record.email !== email) return null;
         if (record.used_at) return null;
-        if (new Date(record.expires_at).getTime() < Date.now()) return null;
 
         return record;
     }

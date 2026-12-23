@@ -2,7 +2,7 @@ page Dashboard
 
 import PasskeyList from "./components/PasskeyList"
 
-title "My trips | Wasini Dolphin One"
+title "{{ t('My trips') }} | Wasini Dolphin One"
 
 needs
   Auth
@@ -11,29 +11,21 @@ state
   ready: false
   bookings: []
   error: ""
-  labels: { requested: "Waiting for us to confirm", confirmed: "Confirmed", declined: "Not available", cancelled: "Cancelled" }
+
+computed
+  labels() {
+    const names: Record<string, string> = { requested: t("Waiting for us to confirm"), confirmed: t("Confirmed"), declined: t("Not available"), cancelled: t("Cancelled") }
+    return names
+  }
 
 action
   formatDay(value) {
-    return new Date(value + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+    return new Date(value + "T12:00:00Z").toLocaleDateString(getLocale() is "sw" ? "sw-KE" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   }
 
   guests(b) {
-    const adults = `${b.adults} ${b.adults is 1 ? "adult" : "adults"}`
-    return b.children > 0 ? `${adults}, ${b.children} ${b.children is 1 ? "child" : "children"}` : adults
-  }
-
-  async cancel(b) {
-    if not confirm(`Cancel ${b.package_name} on ${this.formatDay(b.trip_date)}?`) {
-      return null
-    }
-    this.error = ""
-    const result = await useApi(`/api/bookings/${b.id}/cancel`, { method: "POST" })
-    if result.ok {
-      this.bookings = this.bookings.map(x => x.id is b.id ? result.data : x)
-    } else {
-      this.error = result.error ?? "We couldn't cancel that trip. Try again."
-    }
+    const adults = t("{count} adults", { count: b.adults })
+    return b.children > 0 ? adults + ", " + t("{count} children", { count: b.children }) : adults
   }
 
 onMount
@@ -46,7 +38,7 @@ onMount
     if result.ok {
       this.bookings = result.data
     } else {
-      this.error = result.error ?? "We couldn't load your trips. Reload the page to try again."
+      this.error = result.error ?? t("We couldn’t load your trips. Reload the page to try again.")
     }
     this.ready = true
   }
@@ -56,10 +48,10 @@ template
   <div class="wd-wrap py-12 md:py-16">
     <div class="flex flex-wrap items-end justify-between gap-4 mb-10">
       <div>
-        <h1 class="wd-h2">My trips</h1>
-        <p class="text-soft mt-2">Signed in as {{ Auth.user.name }}</p>
+        <h1 class="wd-h2">{{ t("My trips") }}</h1>
+        <p class="text-soft mt-2">{{ t("Signed in as {name}", { name: Auth.user.name }) }}</p>
       </div>
-      <a href="/book" class="tx-btn tx-btn-primary wd-btn-lg">Book a trip</a>
+      <a href="/book" class="tx-btn tx-btn-primary wd-btn-lg">{{ t("Book a trip") }}</a>
     </div>
 
 {{#if error}}
@@ -68,9 +60,9 @@ template
 
 {{#if bookings.length is 0 and not error}}
     <div class="wd-summary p-8 mb-14">
-      <h2 class="text-xl">No trips yet</h2>
-      <p class="text-soft mt-2">When you book, your trip and its status show up here.</p>
-      <a href="/#trips" class="tx-link inline-block mt-4">See the trips</a>
+      <h2 class="text-xl">{{ t("No trips yet") }}</h2>
+      <p class="text-soft mt-2">{{ t("When you book, your trip and its status show up here.") }}</p>
+      <a href="/#trips" class="tx-link inline-block mt-4">{{ t("See the trips") }}</a>
     </div>
 {{#else}}
     <ul class="grid gap-4 mb-14 p-0 m-0 list-none">
@@ -79,18 +71,16 @@ template
         <div>
           <span class="{{ `wd-status wd-status-${b.status}` }}">{{ labels[b.status] ?? b.status }}</span>
           <h2 class="text-xl mt-3">{{ b.package_name }}</h2>
-          <p class="text-soft mt-1">{{ formatDay(b.trip_date) }}, from {{ b.departure }}</p>
+          <p class="text-soft mt-1">{{ t("{date}, from {place}", { date: formatDay(b.trip_date), place: b.departure }) }}</p>
           <p class="text-soft">{{ guests(b) }}</p>
 {{#if b.staff_note}}
-          <p class="mt-3 max-w-xl whitespace-pre-line"><strong>From the crew:</strong> {{ b.staff_note }}</p>
+          <p class="mt-3 max-w-xl whitespace-pre-line"><strong>{{ t("From the crew:") }}</strong> {{ b.staff_note }}</p>
 {{/if}}
         </div>
         <div class="sm:text-right">
-          <p class="font-semibold">{{ b.total_price is null ? (b.status is "requested" ? "Price to be confirmed" : "") : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
-          <p class="text-sm text-muted mt-1">Reference {{ b.reference }}</p>
-{{#if b.can_cancel}}
-          <button type="button" onclick="{{ cancel(b) }}" class="tx-btn tx-btn-danger tx-btn-sm mt-4">Cancel trip</button>
-{{/if}}
+          <p class="font-semibold">{{ b.total_price is null ? (b.status is "requested" ? t("Price to be confirmed") : "") : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
+          <p class="text-sm text-muted mt-1">{{ t("Reference") }} {{ b.reference }}</p>
+          <a href="{{ `/trip/${b.token}` }}" class="tx-btn tx-btn-outline tx-btn-sm mt-4">{{ b.can_pay ? t("Pay the deposit") : t("Open trip") }}</a>
         </div>
       </li>
 {{/each}}

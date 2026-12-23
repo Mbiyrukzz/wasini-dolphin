@@ -1,0 +1,259 @@
+page StaffSettings
+
+title "Prices and settings | Wasini Dolphin One"
+
+needs
+  Auth
+
+state
+  ready: false
+  denied: false
+  error: ""
+  mpesa: false
+  trips: []
+  site: null
+  openSlug: ""
+  draft: null
+  errors: {}
+  message: ""
+  saving: false
+  tripFields: [
+    { key: "name", label: "Name", rows: 1 },
+    { key: "summary", label: "Short text, on the cards", rows: 2 },
+    { key: "description", label: "Description", rows: 5 },
+    { key: "nameSw", label: "Name in Swahili", rows: 1 },
+    { key: "summarySw", label: "Short text in Swahili", rows: 2 },
+    { key: "descriptionSw", label: "Description in Swahili", rows: 5 }
+  ]
+  siteFields: [
+    { key: "whatsapp", label: "WhatsApp number", hint: "+254 712 345 678" },
+    { key: "phone", label: "Phone number", hint: "+254 712 345 678" },
+    { key: "email", label: "Email address", hint: "" },
+    { key: "instagram", label: "Instagram link", hint: "https://instagram.com/…" },
+    { key: "facebook", label: "Facebook link", hint: "https://facebook.com/…" },
+    { key: "googleReviews", label: "Google reviews link", hint: "https://g.page/…" },
+    { key: "tripadvisor", label: "Tripadvisor link", hint: "https://www.tripadvisor.com/…" }
+  ]
+
+action
+  whole(value) {
+    // An empty box means "not set"; anything else is checked by the server.
+    return String(value ?? "").trim() is "" ? null : Number(value)
+  }
+
+  priceLine(p) {
+    const adult = p.priceAdult ? "KES " + p.priceAdult.toLocaleString("en-KE") + " per adult" : "No price yet"
+    return p.priceChild ? adult + ", KES " + p.priceChild.toLocaleString("en-KE") + " per child" : adult
+  }
+
+  openTrip(p) {
+    this.openSlug = p.slug
+    this.errors = {}
+    this.message = ""
+    this.draft = {
+      name: p.name, summary: p.summary, description: p.description,
+      nameSw: p.sw.name, summarySw: p.sw.summary, descriptionSw: p.sw.description,
+      priceAdult: p.priceAdult ?? "", priceChild: p.priceChild ?? "", hidden: p.hidden
+    }
+  }
+
+  closeTrip() {
+    this.openSlug = ""
+    this.errors = {}
+  }
+
+  setDraft(key, value) {
+    this.draft = { ...this.draft, [key]: value }
+  }
+
+  setSite(key, value) {
+    this.site = { ...this.site, [key]: value }
+  }
+
+  setReview(index, key, value) {
+    this.setSite("reviews", this.site.reviews.map((r, i) => i is index ? { ...r, [key]: value } : r))
+  }
+
+  addReview() {
+    this.setSite("reviews", [...this.site.reviews, { name: "", text: "" }])
+  }
+
+  removeReview(index) {
+    this.setSite("reviews", this.site.reviews.filter((r, i) => i is not index))
+  }
+
+  failed(result) {
+    this.errors = result.data?.errors ?? {}
+    this.message = result.status is 422 ? "Not saved. Check the marked fields." : (result.error ?? "Not saved. Check your connection and try again.")
+  }
+
+  async saveTrip() {
+    if this.saving {
+      return null
+    }
+    this.saving = true
+    this.errors = {}
+    const body = { ...this.draft, priceAdult: this.whole(this.draft.priceAdult), priceChild: this.whole(this.draft.priceChild) }
+    const result = await useApi(`/api/staff/settings/trips/${this.openSlug}`, { method: "PUT", body: body })
+    if result.ok {
+      this.trips = this.trips.map(p => p.slug is result.data.slug ? result.data : p)
+      this.closeTrip()
+      this.message = `Saved: ${result.data.name}.`
+    } else {
+      this.failed(result)
+    }
+    this.saving = false
+  }
+
+  async saveSite() {
+    if this.saving {
+      return null
+    }
+    this.saving = true
+    this.errors = {}
+    const body = { ...this.site, seats: this.whole(this.site.seats), depositPercent: this.whole(this.site.depositPercent) }
+    const result = await useApi("/api/staff/settings/site", { method: "PUT", body: body })
+    if result.ok {
+      this.site = { ...result.data, seats: result.data.seats ?? "" }
+      this.message = "Saved."
+    } else {
+      this.failed(result)
+    }
+    this.saving = false
+  }
+
+onMount
+  async {
+    if not Auth.user {
+      window.location.href = "/login?next=/staff/settings"
+      return null
+    }
+    const result = await useApi("/api/staff/settings")
+    if result.ok {
+      this.trips = result.data.trips
+      this.site = { ...result.data.site, seats: result.data.site.seats ?? "" }
+      this.mpesa = result.data.mpesa
+    } else if result.status is 403 {
+      this.denied = true
+    } else {
+      this.error = result.error ?? "We couldn't load the settings. Reload the page to try again."
+    }
+    this.ready = true
+  }
+
+template
+{{#if ready}}
+  <div class="wd-wrap py-12 md:py-16" data-staff>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <h1 class="wd-h2">Prices and settings</h1>
+      <a href="/staff" class="tx-btn tx-btn-outline">Back to bookings</a>
+    </div>
+{{#if denied}}
+    <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
+{{/if}}
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error mt-6">{{ error }}</p>
+{{/if}}
+
+{{#if site}}
+    <h2 class="text-2xl mt-10 mb-5">Trips and prices</h2>
+    <ul class="grid gap-3 p-0 m-0 list-none">
+{{#each p in trips}}
+      <li class="tx-panel p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="text-lg">{{ p.name }}{{ p.hidden ? " (hidden)" : "" }}</h3>
+            <p class="text-soft">{{ priceLine(p) }}</p>
+          </div>
+{{#if openSlug is not p.slug}}
+          <button type="button" class="tx-btn tx-btn-outline" onclick="{{ openTrip(p) }}" aria-label="{{ 'Edit ' + p.name }}">Edit</button>
+{{/if}}
+        </div>
+{{#if openSlug is p.slug and draft}}
+        <form onsubmit.prevent="{{ saveTrip() }}" novalidate class="grid sm:grid-cols-2 gap-4 mt-5">
+          <div class="wd-field">
+            <label for="t-adult" class="tx-label">Price per adult, in KES</label>
+            <input id="t-adult" type="number" min="1" class="tx-input" value="{{ draft.priceAdult }}" oninput="{{ setDraft('priceAdult', event.target.value) }}" />
+{{#if errors.priceAdult}}
+            <p class="wd-error" role="alert">{{ errors.priceAdult?.[0] }}</p>
+{{/if}}
+          </div>
+          <div class="wd-field">
+            <label for="t-child" class="tx-label">Price per child, in KES</label>
+            <input id="t-child" type="number" min="1" class="tx-input" value="{{ draft.priceChild }}" oninput="{{ setDraft('priceChild', event.target.value) }}" />
+{{#if errors.priceChild}}
+            <p class="wd-error" role="alert">{{ errors.priceChild?.[0] }}</p>
+{{/if}}
+          </div>
+{{#each f in tripFields}}
+          <div class="wd-field sm:col-span-2">
+            <label for="{{ 't-' + f.key }}" class="tx-label">{{ f.label }}</label>
+            <textarea id="{{ 't-' + f.key }}" rows="{{ f.rows }}" class="tx-input" style="min-height:3rem" value="{{ draft[f.key] }}" oninput="{{ setDraft(f.key, event.target.value) }}"></textarea>
+{{#if errors[f.key]}}
+            <p class="wd-error" role="alert">{{ errors[f.key]?.[0] }}</p>
+{{/if}}
+          </div>
+{{/each}}
+          <label class="sm:col-span-2 flex items-center gap-3"><input type="checkbox" class="tx-check" checked="{{ draft.hidden }}" onchange="{{ setDraft('hidden', event.target.checked) }}" /> Hide this trip from the website</label>
+          <div class="sm:col-span-2 flex flex-wrap gap-2">
+            <button type="submit" disabled="{{ saving }}" class="tx-btn tx-btn-primary">{{ saving ? "Saving…" : "Save trip" }}</button>
+            <button type="button" class="tx-btn tx-btn-ghost" onclick="{{ closeTrip() }}">Back</button>
+          </div>
+        </form>
+{{/if}}
+      </li>
+{{/each}}
+    </ul>
+
+    <h2 class="text-2xl mt-14 mb-2">The boat and the business</h2>
+    <p class="text-soft mb-5">Anything you leave empty is not shown on the website.</p>
+    <form onsubmit.prevent="{{ saveSite() }}" novalidate class="grid sm:grid-cols-2 gap-4 max-w-4xl" data-form="site">
+      <div class="wd-field">
+        <label for="f-seats" class="tx-label">Guests the boat can carry</label>
+        <input id="f-seats" type="number" min="1" class="tx-input" value="{{ site.seats }}" oninput="{{ setSite('seats', event.target.value) }}" />
+        <p class="text-sm text-muted mt-1.5">Stops bookings when confirmed guests fill the boat for a day.</p>
+{{#if errors.seats}}
+        <p class="wd-error" role="alert">{{ errors.seats?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="f-deposit" class="tx-label">Deposit, in percent of the price</label>
+        <input id="f-deposit" type="number" min="0" max="100" class="tx-input" value="{{ site.depositPercent }}" oninput="{{ setSite('depositPercent', event.target.value) }}" />
+        <p class="text-sm text-muted mt-1.5">{{ mpesa ? "Guests pay it by M-Pesa once you confirm. 0 turns it off." : "Does nothing until M-Pesa is set up in .env. 0 turns it off." }}</p>
+{{#if errors.depositPercent}}
+        <p class="wd-error" role="alert">{{ errors.depositPercent?.[0] }}</p>
+{{/if}}
+      </div>
+{{#each f in siteFields}}
+      <div class="wd-field">
+        <label for="{{ 'f-' + f.key }}" class="tx-label">{{ f.label }}</label>
+        <input id="{{ 'f-' + f.key }}" type="text" class="tx-input" placeholder="{{ f.hint }}" value="{{ site[f.key] }}" oninput="{{ setSite(f.key, event.target.value) }}" />
+{{#if errors[f.key]}}
+        <p class="wd-error" role="alert">{{ errors[f.key]?.[0] }}</p>
+{{/if}}
+      </div>
+{{/each}}
+
+      <div class="sm:col-span-2 mt-4">
+        <h3 class="text-lg">Guest reviews on the home page</h3>
+        <p class="text-soft mt-1 mb-4">Only add words a real guest wrote, and ask them first.</p>
+{{#each r, i in site.reviews}}
+        <div class="grid sm:grid-cols-3 gap-3 mb-4 items-start">
+          <input type="text" class="tx-input" style="margin:0" placeholder="Guest’s name" aria-label="{{ 'Name for review ' + (i + 1) }}" value="{{ r.name }}" oninput="{{ setReview(i, 'name', event.target.value) }}" />
+          <textarea rows="2" class="tx-input" style="margin:0;min-height:3rem" placeholder="What they wrote" aria-label="{{ 'Text of review ' + (i + 1) }}" value="{{ r.text }}" oninput="{{ setReview(i, 'text', event.target.value) }}"></textarea>
+          <button type="button" class="tx-btn tx-btn-ghost" onclick="{{ removeReview(i) }}">Remove</button>
+        </div>
+{{/each}}
+{{#if errors.reviews}}
+        <p class="wd-error mb-3" role="alert">{{ errors.reviews?.[0] }}</p>
+{{/if}}
+        <button type="button" class="tx-btn tx-btn-outline tx-btn-sm" onclick="{{ addReview() }}">Add a review</button>
+      </div>
+      <div class="sm:col-span-2 mt-2"><button type="submit" disabled="{{ saving }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ saving ? "Saving…" : "Save settings" }}</button></div>
+    </form>
+{{#if message}}
+    <p class="tx-alert tx-alert-info mt-6 max-w-4xl" role="status">{{ message }}</p>
+{{/if}}
+{{/if}}
+  </div>
+{{/if}}

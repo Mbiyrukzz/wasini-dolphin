@@ -226,6 +226,20 @@ export interface ApiRoutes {
     response: { user: AuthUser }
     auth: true
   }
+  "GET /api/public/availability": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
+  "POST /api/public/bookings": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
   "GET /api/public/catalogue": {
     params: Record<string, never>
     query: Record<string, string | number | boolean | undefined>
@@ -233,10 +247,38 @@ export interface ApiRoutes {
     response: unknown
     auth: false
   }
+  "POST /api/public/mpesa/:id/:key": {
+    params: { id: string | number; key: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
   "GET /api/public/packages/:slug": {
     params: { slug: string | number }
     query: Record<string, string | number | boolean | undefined>
     body: undefined
+    response: unknown
+    auth: false
+  }
+  "GET /api/public/trips/:token": {
+    params: { token: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
+  "POST /api/public/trips/:token/cancel": {
+    params: { token: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
+  "POST /api/public/trips/:token/pay": {
+    params: { token: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
     response: unknown
     auth: false
   }
@@ -270,6 +312,27 @@ export interface ApiRoutes {
   }
   "POST /api/staff/bookings/:id/decline": {
     params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "GET /api/staff/settings": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "PUT /api/staff/settings/site": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "PUT /api/staff/settings/trips/:slug": {
+    params: { slug: string | number }
     query: Record<string, string | number | boolean | undefined>
     body: Record<string, unknown>
     response: unknown
@@ -324,8 +387,16 @@ export interface RouteClient {
   login(body: ApiRoutes["POST /api/login"]['body'], options?: RouteOptions<ApiRoutes["POST /api/login"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/login"]['response']>>
   me(options?: RouteOptions<ApiRoutes["GET /api/me"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/me"]['response']>>
   public: {
+    availability(options?: RouteOptions<ApiRoutes["GET /api/public/availability"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/availability"]['response']>>
+    bookings(body?: ApiRoutes["POST /api/public/bookings"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/bookings"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/bookings"]['response']>>
     catalogue(options?: RouteOptions<ApiRoutes["GET /api/public/catalogue"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/catalogue"]['response']>>
+    mpesa(params: ApiRoutes["POST /api/public/mpesa/:id/:key"]['params'], body?: ApiRoutes["POST /api/public/mpesa/:id/:key"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/mpesa/:id/:key"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/mpesa/:id/:key"]['response']>>
     packages(params: ApiRoutes["GET /api/public/packages/:slug"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/packages/:slug"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/packages/:slug"]['response']>>
+    trips: {
+      show(params: ApiRoutes["GET /api/public/trips/:token"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/trips/:token"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/trips/:token"]['response']>>
+      cancel(params: ApiRoutes["POST /api/public/trips/:token/cancel"]['params'], body?: ApiRoutes["POST /api/public/trips/:token/cancel"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/trips/:token/cancel"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/trips/:token/cancel"]['response']>>
+      pay(params: ApiRoutes["POST /api/public/trips/:token/pay"]['params'], body?: ApiRoutes["POST /api/public/trips/:token/pay"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/trips/:token/pay"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/trips/:token/pay"]['response']>>
+    }
   }
   register(body: ApiRoutes["POST /api/register"]['body'], options?: RouteOptions<ApiRoutes["POST /api/register"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/register"]['response']>>
   staff: {
@@ -334,6 +405,11 @@ export interface RouteClient {
       cancel(params: ApiRoutes["POST /api/staff/bookings/:id/cancel"]['params'], body?: ApiRoutes["POST /api/staff/bookings/:id/cancel"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings/:id/cancel"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings/:id/cancel"]['response']>>
       confirm(params: ApiRoutes["POST /api/staff/bookings/:id/confirm"]['params'], body?: ApiRoutes["POST /api/staff/bookings/:id/confirm"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings/:id/confirm"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings/:id/confirm"]['response']>>
       decline(params: ApiRoutes["POST /api/staff/bookings/:id/decline"]['params'], body?: ApiRoutes["POST /api/staff/bookings/:id/decline"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings/:id/decline"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings/:id/decline"]['response']>>
+    }
+    settings: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/staff/settings"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/staff/settings"]['response']>>
+      site(body?: ApiRoutes["PUT /api/staff/settings/site"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/staff/settings/site"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/staff/settings/site"]['response']>>
+      trips(params: ApiRoutes["PUT /api/staff/settings/trips/:slug"]['params'], body?: ApiRoutes["PUT /api/staff/settings/trips/:slug"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/staff/settings/trips/:slug"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/staff/settings/trips/:slug"]['response']>>
     }
   }
   /** Any route by "METHOD /path". */

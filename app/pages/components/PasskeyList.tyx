@@ -15,7 +15,7 @@ action
       return ""
     }
     if err.name is "InvalidStateError" {
-      return "This device already has a passkey for your account."
+      return t("This device already has a passkey for your account.")
     }
     if err.name is "SecurityError" {
       return "Passkeys only work over HTTPS (or on localhost), at the address in APP_URL."
@@ -23,7 +23,7 @@ action
     if err.status {
       return err.message
     }
-    return "That didn't work. Check your connection and try again."
+    return t("That didn’t work. Check your connection and try again.")
   }
 
   formatDate(value) {
@@ -35,7 +35,7 @@ action
     if result.ok {
       this.passkeys = result.data.passkeys
     } else {
-      this.error = result.error ?? "Couldn't load your passkeys."
+      this.error = result.error ?? t("Couldn’t load your passkeys.")
     }
   }
 
@@ -61,7 +61,7 @@ action
     this.error = ""
     const result = await useApi(`/api/auth/passkeys/${passkey.id}`, { method: "DELETE" })
     if not result.ok {
-      this.error = result.error ?? "Couldn't remove that passkey."
+      this.error = result.error ?? t("Couldn’t remove that passkey.")
     }
     await this.load()
   }
@@ -76,12 +76,12 @@ template
   <section class="mb-12">
     <div class="flex items-center justify-between gap-4 mb-5">
       <div>
-        <h2 class="text-lg font-semibold tracking-tight">Passkeys</h2>
-        <p class="text-sm text-muted">Sign in with your fingerprint, face or device PIN.</p>
+        <h2 class="text-lg font-semibold tracking-tight">{{ t("Passkeys") }}</h2>
+        <p class="text-sm text-muted">{{ t("Sign in with your fingerprint, face or device PIN.") }}</p>
       </div>
 {{#if supported}}
       <button type="button" onclick="{{ add() }}" disabled="{{ busy }}" class="tx-btn tx-btn-outline tx-btn-sm shrink-0">
-        {{ busy ? 'Waiting for your device…' : 'Add a passkey' }}
+        {{ busy ? t('Waiting for your device…') : t('Add a passkey') }}
       </button>
 {{/if}}
     </div>
@@ -95,13 +95,13 @@ template
         <IconFingerprint class="w-4 h-4 text-mint shrink-0" />
         <div class="min-w-0 flex-1">
           <p class="text-sm font-semibold truncate">{{ passkey.name }}</p>
-          <p class="text-xs text-muted">Added {{ formatDate(passkey.createdAt) }}</p>
+          <p class="text-xs text-muted">{{ t("Added {date}", { date: formatDate(passkey.createdAt) }) }}</p>
         </div>
-        <button type="button" onclick="{{ removePasskey(passkey) }}" class="text-sm text-muted hover:text-coral px-2 py-1 transition-colors">Remove</button>
+        <button type="button" onclick="{{ removePasskey(passkey) }}" class="text-sm text-muted hover:text-coral px-2 py-1 transition-colors">{{ t("Remove") }}</button>
       </div>
 {{/each}}
     </div>
 {{#else}}
-    <p class="text-sm text-muted">{{ supported ? 'No passkeys yet.' : 'This browser has no passkeys.' }}</p>
+    <p class="text-sm text-muted">{{ supported ? t('No passkeys yet.') : t('This browser has no passkeys.') }}</p>
 {{/if}}
   </section>

@@ -2,7 +2,7 @@ page Register
 
 import { IconCheck } from "tylix-icons"
 
-title "Create an account | Wasini Dolphin One"
+title "{{ t('Create an account') }} | Wasini Dolphin One"
 
 needs
   Auth
@@ -15,13 +15,12 @@ state
   error: ""
   submitting: false
   registered: false
-  perks: [
-    "Send booking requests in a minute",
-    "Follow each trip until it is confirmed",
-    "Cancel online if your plans change"
-  ]
 
 computed
+  perks() {
+    return [t("Send booking requests in a minute"), t("Follow each trip until it is confirmed"), t("Cancel online if your plans change")]
+  }
+
   loginHref() {
     return "/login" + window.location.search
   }
@@ -61,16 +60,16 @@ action
     const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.email)
 
     if this.name.trim().length is 0 {
-      return "Enter your name."
+      return t("Enter your name.")
     }
     if not emailOk {
-      return "Enter a valid email address."
+      return t("Enter a valid email address.")
     }
     if this.password.length < 8 {
-      return "Password must be at least 8 characters."
+      return t("Password must be at least 8 characters.")
     }
     if not this.passwordsMatch {
-      return "Passwords don't match."
+      return t("Passwords don’t match.")
     }
     return ""
   }
@@ -78,7 +77,7 @@ action
   messageFor(result) {
     switch result.status {
       case 409 {
-        return "An account with this email already exists."
+        return t("An account with this email already exists.")
       }
       case 422 {
         const errors = result.data?.errors
@@ -86,13 +85,13 @@ action
           const firstField = Object.keys(errors)[0]
           return errors[firstField][0]
         }
-        return "Check your details and try again."
+        return t("Check your details and try again.")
       }
       case 429 {
-        return "Too many attempts. Wait a minute and try again."
+        return t("Too many attempts. Wait a minute and try again.")
       }
       default {
-        return result.error ?? "Could not create account. Check your details and try again."
+        return result.error ?? t("Could not create account. Check your details and try again.")
       }
     }
   }
@@ -121,7 +120,7 @@ action
         this.error = this.messageFor(result)
       }
     } catch (err) {
-      this.error = "Network error. Check your connection and try again."
+      this.error = t("Network error. Check your connection and try again.")
     } finally {
       this.submitting = false
     }
@@ -139,8 +138,8 @@ template
     <div class="tx-auth tx-glow">
 
       <div class="tx-auth-aside">
-        <h2 class="text-2xl font-semibold tracking-tight mb-3">Come along</h2>
-        <p class="text-sm text-muted mb-8 leading-relaxed">One account for all your trips with us.</p>
+        <h2 class="text-2xl font-semibold tracking-tight mb-3">{{ t("Come along") }}</h2>
+        <p class="text-sm text-muted mb-8 leading-relaxed">{{ t("One account for all your trips with us.") }}</p>
         <ul class="space-y-3">
 {{#each perk in perks}}
           <li class="flex items-start gap-2.5 text-sm text-soft">
@@ -157,17 +156,16 @@ template
           <div class="w-11 h-11 rounded-lg bg-brand/10 flex items-center justify-center mb-5">
             <IconCheck class="w-5 h-5 text-link" />
           </div>
-          <h1 class="text-2xl font-semibold tracking-tight mb-2">Check your email</h1>
+          <h1 class="text-2xl font-semibold tracking-tight mb-2">{{ t("Check your email") }}</h1>
           <p class="text-sm text-muted mb-8">
-            We sent a verification link to <span class="text-ink">{{ email }}</span>.
-            Open it, then log in. If you were booking a trip, we saved it on this device.
+            {{ t("We sent a link to {email}. Open it, then log in.", { email: email }) }}
           </p>
           <a href="/login" class="tx-btn tx-btn-primary tx-btn-block">
-            Go to login
+            {{ t("Go to login") }}
           </a>
 {{#else}}
-          <h1 class="text-2xl font-semibold tracking-tight mb-1">Create your account</h1>
-          <p class="text-sm text-muted mb-8">You need one to book, so we know who is coming.</p>
+          <h1 class="text-2xl font-semibold tracking-tight mb-1">{{ t("Create your account") }}</h1>
+          <p class="text-sm text-muted mb-8">{{ t("Keep all your trips in one place. You can also book without an account.") }}</p>
 
 {{#if error}}
           <div role="alert" aria-live="polite" class="tx-alert tx-alert-error mb-6">
@@ -175,7 +173,7 @@ template
           </div>
 {{/if}}
 
-          <label for="name" class="tx-label">Name</label>
+          <label for="name" class="tx-label">{{ t("Name") }}</label>
           <input
             id="name"
             name="name"
@@ -187,7 +185,7 @@ template
             class="tx-input"
           />
 
-          <label for="email" class="tx-label">Email</label>
+          <label for="email" class="tx-label">{{ t("Email") }}</label>
           <input
             id="email"
             name="email"
@@ -199,7 +197,7 @@ template
             class="tx-input"
           />
 
-          <label for="password" class="tx-label">Password</label>
+          <label for="password" class="tx-label">{{ t("Password") }}</label>
           <input
             id="password"
             name="password"
@@ -217,12 +215,12 @@ template
             <div class="{{ 'h-1 flex-1 rounded-full transition-colors ' + (n < passwordScore ? 'bg-brand' : 'bg-line ') }}"></div>
 {{/each}}
           </div>
-          <p class="text-muted text-xs mb-4">{{ ['Too short', 'Weak', 'Okay', 'Good', 'Strong'][passwordScore] }}</p>
+          <p class="text-muted text-xs mb-4">{{ [t('Too short'), t('Weak'), t('Okay'), t('Good'), t('Strong')][passwordScore] }}</p>
 {{#else}}
-          <p class="text-muted text-xs mb-4">At least 8 characters.</p>
+          <p class="text-muted text-xs mb-4">{{ t("At least 8 characters.") }}</p>
 {{/if}}
 
-          <label for="confirmPassword" class="tx-label">Confirm password</label>
+          <label for="confirmPassword" class="tx-label">{{ t("Confirm password") }}</label>
           <input
             id="confirmPassword"
             name="confirmPassword"
@@ -235,7 +233,7 @@ template
             class="tx-input mb-2"
           />
 {{#if confirmPassword.length > 0 and not passwordsMatch}}
-          <p class="text-coral text-xs mb-3">Passwords don't match.</p>
+          <p class="text-coral text-xs mb-3">{{ t("Passwords don’t match.") }}</p>
 {{/if}}
 
           <button
@@ -243,11 +241,11 @@ template
             disabled="{{ submitting }}"
             class="tx-btn tx-btn-primary tx-btn-block mt-5"
           >
-            {{ submitting ? 'Creating account…' : 'Sign up' }}
+            {{ submitting ? t('Creating account…') : t('Sign up') }}
           </button>
 
           <p class="text-sm text-muted text-center mt-6">
-            Already have an account? <a href="{{ loginHref }}" class="tx-link">Log in</a>
+            {{ t("Already have an account?") }} <a href="{{ loginHref }}" class="tx-link">{{ t("Log in") }}</a>
           </p>
 {{/if}}
         </div>
