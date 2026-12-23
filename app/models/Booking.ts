@@ -12,6 +12,12 @@ export interface BookingAttributes {
   locale: string
   /** 1 once the day-before email went out. */
   reminded: number
+  /** 1 once the thank-you email went out. */
+  thanked: number
+  /** 'web', or 'staff' for one taken by phone or in person. */
+  source: 'web' | 'staff'
+  /** 1 when booked at the price for residents of Kenya. */
+  resident: number
   reference: string
   package_slug: string
   /** Name and price as they were when booked, so later edits don't rewrite history. */
@@ -53,5 +59,8 @@ export class Booking extends Model {
     'guest_email',
     'locale',
     'reminded',
+    'thanked',
+    'source',
+    'resident',
   ]
 }

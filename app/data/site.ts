@@ -21,6 +21,9 @@ export interface Site {
   seats: number | null
   /** Share of the price asked for as a deposit, in percent. 0: none. */
   depositPercent: number
+  /** Shillings for one US dollar and one euro, for a rough price. 0: not shown. */
+  usdRate: number
+  eurRate: number
   reviews: Review[]
 }
 
@@ -35,5 +38,7 @@ export const site: Site = {
   tripadvisor: '',
   seats: null,
   depositPercent: 0,
+  usdRate: 0,
+  eurRate: 0,
   reviews: [],
 }

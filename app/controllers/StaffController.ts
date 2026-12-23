@@ -7,7 +7,9 @@ import { User, type UserAttributes } from '../models/User.js'
 import { getSite, getTrips, saveSite, saveTrip } from '../services/Catalogue.js'
 import { mpesaReady } from '../services/Mpesa.js'
 import { isStaff } from '../services/StaffAccess.js'
-import { depositFor, paymentsFor, seatsLeft, tripToken } from '../services/Trips.js'
+import { closedDays, dayWarning } from '../services/Days.js'
+import { cardsReady } from '../services/Paystack.js'
+import { depositFor, paymentsFor, tripToken } from '../services/Trips.js'
 import { validateSite, validateTrip } from '../validators/SettingsValidator.js'
 import { coastDay } from '../validators/BookingValidator.js'
 
@@ -28,20 +30,20 @@ const confirmSchema = {
   note,
 }
 
-async function allowed(req: TylixRequest, res: TylixResponse): Promise<boolean> {
+export async function allowed(req: TylixRequest, res: TylixResponse): Promise<boolean> {
   const user = await User.find((req.user as { userId: number }).userId)
   if (isStaff(user)) return true
   res.status(403).json({ error: 'This page is for staff only.' })
   return false
 }
 
-async function forStaff(rows: BookingAttributes[]) {
+export async function forStaff(rows: BookingAttributes[]) {
   // Bookings from before guests could book keep their name on the account.
   const ids = [...new Set(rows.filter((b) => !b.guest_email && b.user_id).map((b) => b.user_id as number))]
   const users = ids.length ? ((await User.query().whereIn('id', ids).get()) as unknown as UserAttributes[]) : []
   const byId = new Map(users.map((u) => [u.id, u]))
   const payments = await paymentsFor(rows.map((b) => b.id))
-  return rows.map(({ user_id, reminded, ...b }) => {
+  return rows.map(({ user_id, reminded, thanked, ...b }) => {
     const user = user_id ? byId.get(user_id) : undefined
     return {
       ...b,
@@ -50,7 +52,7 @@ async function forStaff(rows: BookingAttributes[]) {
       paid: (payments.get(b.id) ?? []).filter((p) => p.status === 'paid').reduce((n, p) => n + p.amount, 0),
       receipt: payments.get(b.id)?.find((p) => p.status === 'paid')?.receipt ?? null,
       uses_boat: packages.find((p) => p.slug === b.package_slug)?.usesBoat ?? true,
-      token: tripToken({ user_id, reminded, ...b }),
+      token: tripToken({ user_id, reminded, thanked, ...b }),
     }
   })
 }
@@ -62,7 +64,7 @@ export class StaffController {
     const today = coastDay()
     const coming = (await Booking.where('trip_date', '>=', today).orderBy('trip_date').get()) as unknown as BookingAttributes[]
     const past = (await Booking.where('trip_date', '<', today).orderBy('trip_date', 'DESC').limit(PAST_LIMIT).get()) as unknown as BookingAttributes[]
-    return res.json({ today, seats: (await getSite()).seats, bookings: await forStaff([...coming, ...past]) })
+    return res.json({ today, seats: (await getSite()).seats, closed: (await closedDays()).map((d) => d.day), bookings: await forStaff([...coming, ...past]) })
   }
 
   async act(req: TylixRequest, res: TylixResponse, action: Action) {
@@ -77,11 +79,8 @@ export class StaffController {
 
     const site = await getSite()
     if (action === 'confirm' && booking.status === 'requested' && body.overbook !== true) {
-      const left = await seatsLeft(site, booking.trip_date, booking.package_slug, booking.id)
-      const group = booking.adults + booking.children
-      if (left !== null && group > left) {
-        return res.status(409).json({ code: 'FULL', error: `This group of ${group} doesn't fit: ${left} of ${site.seats} seats are free that day.` })
-      }
+      const warning = await dayWarning(site, booking.trip_date, booking.package_slug, booking.adults + booking.children, booking.id)
+      if (warning) return res.status(409).json({ code: 'FULL', error: warning })
     }
 
     // Only moves on from the expected status, in one statement: a guest
@@ -93,7 +92,7 @@ export class StaffController {
     if (!changed) return res.status(409).json({ error: 'This booking has changed since you opened the page. Reload to see it.' })
 
     const updated = (await Booking.find(booking.id)) as unknown as BookingAttributes
-    void sendBookingMail(action, updated, { amount: mpesaReady() ? depositFor(updated, site) : 0 })
+    void sendBookingMail(action, updated, { amount: mpesaReady() || cardsReady() ? depositFor(updated, site) : 0 })
     return res.json((await forStaff([updated]))[0])
   }
 
@@ -101,7 +100,7 @@ export class StaffController {
 
   async settings(req: TylixRequest, res: TylixResponse) {
     if (!(await allowed(req, res))) return
-    return res.json({ site: await getSite(), trips: await getTrips(), mpesa: mpesaReady() })
+    return res.json({ site: await getSite(), trips: await getTrips(), mpesa: mpesaReady() || cardsReady() })
   }
 
   async updateSite(req: TylixRequest, res: TylixResponse) {

@@ -56,7 +56,7 @@ test('a booking is sent and its reference shown', async () => {
   assert.equal(view.get<HTMLSelectElement>('#b-trip').value, 'dolphin-watching')
   await fillIn(view)
   await view.submit('form')
-  assert.deepEqual(sent, { locale: 'en', package: 'kisite-snorkelling', departure: 'Diani Beach', date: '2027-03-04', adults: 3, children: 0, phone: '+254700000000', notes: '' })
+  assert.deepEqual(sent, { locale: 'en', resident: false, package: 'kisite-snorkelling', departure: 'Diani Beach', date: '2027-03-04', adults: 3, children: 0, phone: '+254700000000', notes: '' })
   assert.match(view.text(), /WD1-ABC234/)
 })
 
@@ -136,7 +136,7 @@ test('staff edit a price and the business details', async () => {
     },
   })
   await view.click(view.get(`[aria-label="Edit ${trips[0].name}"]`))
-  await view.type('#t-adult', 8500)
+  await view.type('#t-priceAdult', 8500)
   await view.submit('form')
   assert.deepEqual([sent.trip.priceAdult, sent.trip.priceChild, sent.trip.name], [8500, null, trips[0].name])
   assert.match(view.text(), /KES 8,500 per adult/)

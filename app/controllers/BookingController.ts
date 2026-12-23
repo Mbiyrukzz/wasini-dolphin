@@ -1,17 +1,14 @@
-import { randomInt } from 'node:crypto'
 import { createRateLimiter } from '@tylix/core'
 import type { TylixRequest, TylixResponse } from '@tylix/core'
 import { sendBookingMail } from '../mail/BookingMail.js'
 import { Booking, type BookingAttributes } from '../models/Booking.js'
 import { User, type UserAttributes } from '../models/User.js'
-import { departures, findTrip, getSite, getTrips, inLanguage, maxGuests, toLocale } from '../services/Catalogue.js'
-import { payDeposit, refreshPayment } from '../services/Deposits.js'
+import { departures, findTrip, getSite, getTrips, inLanguage, maxGuests, quote, toLocale } from '../services/Catalogue.js'
+import { isClosed } from '../services/Days.js'
+import { payDeposit, payDepositByCard, refreshPayment } from '../services/Deposits.js'
 import { say } from '../services/Say.js'
-import { bookingByToken, paymentsFor, present, seatsLeft } from '../services/Trips.js'
+import { bookingByToken, newReference, paymentsFor, present, seatsLeft } from '../services/Trips.js'
 import { coastDay, isRealDay, validateBooking } from '../validators/BookingValidator.js'
-
-// No look-alike characters: references get read out over the phone.
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 const HOUR = 60 * 60 * 1000
 const accountLimiter = createRateLimiter({ name: 'booking', max: 10, windowMs: HOUR, store: 'shared' })
@@ -21,12 +18,6 @@ const tokenLimiter = createRateLimiter({ name: 'trip-link-ip', max: 300, windowM
 const payLimiter = createRateLimiter({ name: 'deposit', max: 6, windowMs: HOUR, store: 'shared' })
 
 const ipOf = (req: TylixRequest) => (req as unknown as { ip?: string }).ip ?? 'unknown'
-
-function newReference(): string {
-  let code = ''
-  for (let i = 0; i < 6; i++) code += ALPHABET[randomInt(ALPHABET.length)]
-  return `WD1-${code}`
-}
 
 async function currentUser(req: TylixRequest): Promise<UserAttributes | null> {
   return User.find((req.user as { userId: number }).userId)
@@ -64,11 +55,12 @@ export class BookingController {
     return trip ? res.json(inLanguage(trip, toLocale(req.query?.lang))) : res.status(404).json({ error: 'Trip not found.' })
   }
 
-  /** Seats free on a day: { left: number }, or null when no limit is set. */
+  /** Seats free on a day. left is null when no limit is set. */
   async availability(req: TylixRequest, res: TylixResponse) {
     const day = req.query?.date
     if (!isRealDay(day)) return res.status(422).json({ error: 'Choose a valid date.' })
-    return res.json({ left: await seatsLeft(await getSite(), day, String(req.query?.package ?? '')) })
+    if (await isClosed(day)) return res.json({ closed: true, left: 0 })
+    return res.json({ closed: false, left: await seatsLeft(await getSite(), day, String(req.query?.package ?? '')) })
   }
 
   async index(req: TylixRequest, res: TylixResponse) {
@@ -110,6 +102,7 @@ export class BookingController {
     const children = Number(body.children)
     const day = String(body.date)
 
+    if (await isClosed(day)) return res.status(422).json({ errors: { date: [say(locale, 'We have no trips that day. Choose another date.')] } })
     const left = await seatsLeft(site, day, trip.slug)
     if (left !== null && adults + children > left) {
       const message = left === 0 ? 'The boat is full that day. Choose another date.' : 'Only {count} seats are left that day. Choose another date or a smaller group.'
@@ -121,10 +114,8 @@ export class BookingController {
     if (limits.some((l) => !l.allowed)) return res.status(429).json({ error: say(locale, 'That is a lot of bookings at once. Try again in an hour.') })
 
     // The price always comes from our list, never from the request.
-    const total =
-      trip.priceAdult == null || (children > 0 && trip.priceChild == null)
-        ? null
-        : adults * trip.priceAdult + children * (trip.priceChild ?? 0)
+    const resident = body.resident === true && trip.priceAdultResident != null
+    const total = quote(trip, adults, children, resident)
 
     const booking = (await Booking.create({
       user_id: user?.id ?? null,
@@ -142,6 +133,7 @@ export class BookingController {
       phone: String(body.phone).trim(),
       notes: String(body.notes ?? '').trim() || null,
       total_price: total,
+      resident: resident ? 1 : 0,
       status: 'requested',
       reminded: 0,
     })) as unknown as BookingAttributes
@@ -200,5 +192,14 @@ export class BookingController {
     const { status, error } = await payDeposit(booking, (req.body as { phone?: unknown } | null)?.phone)
     if (error) return res.status(status).json({ error: say(booking.locale, error) })
     return answer(res, booking, status)
+  }
+
+  /** Answers with the card page to go to. */
+  async cardLinked(req: TylixRequest, res: TylixResponse) {
+    const booking = await this.linked(req, res)
+    if (!booking) return
+    if (!(await payLimiter(String(booking.id))).allowed) return res.status(429).json({ error: say(booking.locale, 'Too many tries. Wait an hour, or contact us.') })
+    const { status, error, url } = await payDepositByCard(booking)
+    return res.status(status).json(error ? { error: say(booking.locale, error) } : { url })
   }
 }

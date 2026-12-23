@@ -17,6 +17,7 @@ template
       <p>{{ t("We use your details to arrange your trip, contact you about it and take your deposit. We do not sell them, and we do not use them for advertising.") }}</p>
       <h2>{{ t("Who else sees it") }}</h2>
       <p>{{ t("If you pay by M-Pesa, Safaricom handles the payment. You enter your PIN on your phone, and we never see it.") }}</p>
+      <p>{{ t("If you pay by card, you enter the card details on Paystack’s page. We never see the card number.") }}</p>
       <p>{{ t("The companies that run our website and send our emails handle your details on our behalf.") }}</p>
       <h2>{{ t("Cookies") }}</h2>
       <p>{{ t("We only use cookies that the site needs: to keep you logged in and to remember your language. There are no advertising or tracking cookies.") }}</p>

@@ -1,0 +1,137 @@
+page StaffDates
+
+import StaffNav from "../components/StaffNav"
+
+title "Closed dates | Wasini Dolphin One"
+
+needs
+  Auth
+
+state
+  ready: false
+  denied: false
+  today: ""
+  days: []
+  from: ""
+  to: ""
+  reason: ""
+  errors: {}
+  message: ""
+  error: ""
+  saving: false
+
+action
+  formatDay(value) {
+    return new Date(value + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  }
+
+  async close() {
+    if this.saving {
+      return null
+    }
+    this.saving = true
+    this.errors = {}
+    this.message = ""
+    this.error = ""
+    const result = await useApi("/api/staff/closed-days", { method: "POST", body: { from: this.from, to: this.to, reason: this.reason } })
+    if result.ok {
+      this.days = result.data.days
+      const open = result.data.bookings
+      this.message = open > 0 ? `Closed. ${open} ${open is 1 ? "booking is" : "bookings are"} already on these dates: move or cancel ${open is 1 ? "it" : "them"} on the Bookings page.` : "Closed. Guests can't book these dates."
+      this.from = ""
+      this.to = ""
+      this.reason = ""
+    } else if result.status is 422 {
+      this.errors = result.data?.errors ?? {}
+    } else {
+      this.error = result.error ?? "That didn't save. Check your connection and try again."
+    }
+    this.saving = false
+  }
+
+  async reopen(day) {
+    this.message = ""
+    this.error = ""
+    const result = await useApi(`/api/staff/closed-days/${day}`, { method: "DELETE" })
+    if result.ok {
+      this.days = result.data.days
+      this.message = "Open again: " + this.formatDay(day) + "."
+    } else {
+      this.error = result.error ?? "That didn't save. Check your connection and try again."
+    }
+  }
+
+onMount
+  async {
+    if not Auth.user {
+      window.location.href = "/login?next=/staff/dates"
+      return null
+    }
+    const result = await useApi("/api/staff/closed-days")
+    if result.ok {
+      this.today = result.data.today
+      this.days = result.data.days
+    } else if result.status is 403 {
+      this.denied = true
+    } else {
+      this.error = result.error ?? "We couldn't load the dates. Reload the page to try again."
+    }
+    this.ready = true
+  }
+
+template
+{{#if ready}}
+  <div class="wd-wrap py-12 md:py-16" data-staff>
+{{#if denied}}
+    <h1 class="wd-h2">Closed dates</h1>
+    <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
+{{#else}}
+    <StaffNav current="dates" />
+    <h1 class="wd-h2">Closed dates</h1>
+    <p class="wd-lead">Guests can’t book any trip on these days. Bookings you already have stay as they are.</p>
+
+    <form onsubmit.prevent="{{ close() }}" novalidate class="wd-summary p-6 mt-8 grid sm:grid-cols-2 gap-4 max-w-2xl">
+      <div class="wd-field">
+        <label for="d-from" class="tx-label">First day</label>
+        <input id="d-from" type="date" min="{{ today }}" class="tx-input" bind:value="{{ from }}" />
+{{#if errors.from}}
+        <p class="wd-error" role="alert">{{ errors.from?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="d-to" class="tx-label">Last day (empty for one day)</label>
+        <input id="d-to" type="date" min="{{ from ? from : today }}" class="tx-input" bind:value="{{ to }}" />
+{{#if errors.to}}
+        <p class="wd-error" role="alert">{{ errors.to?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field sm:col-span-2">
+        <label for="d-reason" class="tx-label">Reason, for staff only (optional)</label>
+        <input id="d-reason" type="text" maxlength="200" class="tx-input" placeholder="Rough sea, repairs, private charter" bind:value="{{ reason }}" />
+{{#if errors.reason}}
+        <p class="wd-error" role="alert">{{ errors.reason?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="sm:col-span-2"><button type="submit" disabled="{{ saving }}" class="tx-btn tx-btn-primary">{{ saving ? "Saving…" : "Close these dates" }}</button></div>
+    </form>
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error mt-6 max-w-2xl">{{ error }}</p>
+{{/if}}
+{{#if message}}
+    <p role="status" class="tx-alert tx-alert-info mt-6 max-w-2xl">{{ message }}</p>
+{{/if}}
+
+{{#if days.length is 0 and not error}}
+    <p class="text-soft mt-8">No dates are closed.</p>
+{{/if}}
+    <ul class="grid gap-2 p-0 mt-8 list-none max-w-2xl">
+{{#each d in days}}
+      <li class="tx-panel px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <span><strong>{{ formatDay(d.day) }}</strong>{{ d.reason ? ": " + d.reason : "" }}</span>
+        <button type="button" class="tx-btn tx-btn-ghost" onclick="{{ reopen(d.day) }}" aria-label="{{ 'Open ' + formatDay(d.day) }}">Open again</button>
+      </li>
+{{/each}}
+    </ul>
+{{/if}}
+  </div>
+{{/if}}

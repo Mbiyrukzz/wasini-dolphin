@@ -7,7 +7,7 @@
     "build": "tylix build",
     "start": "tylix start",
     "migrate": "tylix migrate",
-    "test": "DATABASE_DRIVER=sqlite DATABASE_FILENAME=database.test.sqlite sh -c 'tylix migrate && node --import tsx --test --test-concurrency=1 tests/*.test.ts'",
+    "test": "DATABASE_DRIVER=sqlite DATABASE_FILENAME=database.test.sqlite STORE_DRIVER=memory sh -c 'rm -f database.test.sqlite* && tylix migrate && node --import tsx --test --test-concurrency=1 tests/*.test.ts'",
     "doctor": "tylix doctor",
     "tinker": "tylix tinker",
     "css:build": "tailwindcss -i ./app/tailwind-input.css -o ./public/tailwind.css",

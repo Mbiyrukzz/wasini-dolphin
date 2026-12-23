@@ -240,6 +240,13 @@ export interface ApiRoutes {
     response: unknown
     auth: false
   }
+  "POST /api/public/card": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
   "GET /api/public/catalogue": {
     params: Record<string, never>
     query: Record<string, string | number | boolean | undefined>
@@ -275,6 +282,13 @@ export interface ApiRoutes {
     response: unknown
     auth: false
   }
+  "POST /api/public/trips/:token/card": {
+    params: { token: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
   "POST /api/public/trips/:token/pay": {
     params: { token: string | number }
     query: Record<string, string | number | boolean | undefined>
@@ -293,6 +307,13 @@ export interface ApiRoutes {
     params: Record<string, never>
     query: Record<string, string | number | boolean | undefined>
     body: undefined
+    response: unknown
+    auth: true
+  }
+  "POST /api/staff/bookings": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
     response: unknown
     auth: true
   }
@@ -317,6 +338,41 @@ export interface ApiRoutes {
     response: unknown
     auth: true
   }
+  "POST /api/staff/bookings/:id/move": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "POST /api/staff/bookings/:id/payments": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "GET /api/staff/closed-days": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "POST /api/staff/closed-days": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "DELETE /api/staff/closed-days/:day": {
+    params: { day: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
   "GET /api/staff/settings": {
     params: Record<string, never>
     query: Record<string, string | number | boolean | undefined>
@@ -332,6 +388,20 @@ export interface ApiRoutes {
     auth: true
   }
   "PUT /api/staff/settings/trips/:slug": {
+    params: { slug: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "DELETE /api/staff/settings/trips/:slug/photo": {
+    params: { slug: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "POST /api/staff/settings/trips/:slug/photo": {
     params: { slug: string | number }
     query: Record<string, string | number | boolean | undefined>
     body: Record<string, unknown>
@@ -389,12 +459,14 @@ export interface RouteClient {
   public: {
     availability(options?: RouteOptions<ApiRoutes["GET /api/public/availability"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/availability"]['response']>>
     bookings(body?: ApiRoutes["POST /api/public/bookings"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/bookings"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/bookings"]['response']>>
+    card(body?: ApiRoutes["POST /api/public/card"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/card"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/card"]['response']>>
     catalogue(options?: RouteOptions<ApiRoutes["GET /api/public/catalogue"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/catalogue"]['response']>>
     mpesa(params: ApiRoutes["POST /api/public/mpesa/:id/:key"]['params'], body?: ApiRoutes["POST /api/public/mpesa/:id/:key"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/mpesa/:id/:key"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/mpesa/:id/:key"]['response']>>
     packages(params: ApiRoutes["GET /api/public/packages/:slug"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/packages/:slug"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/packages/:slug"]['response']>>
     trips: {
       show(params: ApiRoutes["GET /api/public/trips/:token"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/trips/:token"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/trips/:token"]['response']>>
       cancel(params: ApiRoutes["POST /api/public/trips/:token/cancel"]['params'], body?: ApiRoutes["POST /api/public/trips/:token/cancel"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/trips/:token/cancel"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/trips/:token/cancel"]['response']>>
+      card(params: ApiRoutes["POST /api/public/trips/:token/card"]['params'], body?: ApiRoutes["POST /api/public/trips/:token/card"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/trips/:token/card"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/trips/:token/card"]['response']>>
       pay(params: ApiRoutes["POST /api/public/trips/:token/pay"]['params'], body?: ApiRoutes["POST /api/public/trips/:token/pay"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/trips/:token/pay"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/trips/:token/pay"]['response']>>
     }
   }
@@ -402,14 +474,28 @@ export interface RouteClient {
   staff: {
     bookings: {
       index(options?: RouteOptions<ApiRoutes["GET /api/staff/bookings"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/staff/bookings"]['response']>>
+      store(body?: ApiRoutes["POST /api/staff/bookings"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings"]['response']>>
       cancel(params: ApiRoutes["POST /api/staff/bookings/:id/cancel"]['params'], body?: ApiRoutes["POST /api/staff/bookings/:id/cancel"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings/:id/cancel"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings/:id/cancel"]['response']>>
       confirm(params: ApiRoutes["POST /api/staff/bookings/:id/confirm"]['params'], body?: ApiRoutes["POST /api/staff/bookings/:id/confirm"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings/:id/confirm"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings/:id/confirm"]['response']>>
       decline(params: ApiRoutes["POST /api/staff/bookings/:id/decline"]['params'], body?: ApiRoutes["POST /api/staff/bookings/:id/decline"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings/:id/decline"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings/:id/decline"]['response']>>
+      move(params: ApiRoutes["POST /api/staff/bookings/:id/move"]['params'], body?: ApiRoutes["POST /api/staff/bookings/:id/move"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings/:id/move"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings/:id/move"]['response']>>
+      payments(params: ApiRoutes["POST /api/staff/bookings/:id/payments"]['params'], body?: ApiRoutes["POST /api/staff/bookings/:id/payments"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/bookings/:id/payments"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/bookings/:id/payments"]['response']>>
+    }
+    closedDays: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/staff/closed-days"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/staff/closed-days"]['response']>>
+      store(body?: ApiRoutes["POST /api/staff/closed-days"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/closed-days"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/closed-days"]['response']>>
+      destroy(params: ApiRoutes["DELETE /api/staff/closed-days/:day"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/staff/closed-days/:day"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/staff/closed-days/:day"]['response']>>
     }
     settings: {
       index(options?: RouteOptions<ApiRoutes["GET /api/staff/settings"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/staff/settings"]['response']>>
       site(body?: ApiRoutes["PUT /api/staff/settings/site"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/staff/settings/site"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/staff/settings/site"]['response']>>
-      trips(params: ApiRoutes["PUT /api/staff/settings/trips/:slug"]['params'], body?: ApiRoutes["PUT /api/staff/settings/trips/:slug"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/staff/settings/trips/:slug"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/staff/settings/trips/:slug"]['response']>>
+      trips: {
+        update(params: ApiRoutes["PUT /api/staff/settings/trips/:slug"]['params'], body?: ApiRoutes["PUT /api/staff/settings/trips/:slug"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/staff/settings/trips/:slug"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/staff/settings/trips/:slug"]['response']>>
+        photo: {
+          destroy(params: ApiRoutes["DELETE /api/staff/settings/trips/:slug/photo"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/staff/settings/trips/:slug/photo"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/staff/settings/trips/:slug/photo"]['response']>>
+          store(params: ApiRoutes["POST /api/staff/settings/trips/:slug/photo"]['params'], body?: ApiRoutes["POST /api/staff/settings/trips/:slug/photo"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/settings/trips/:slug/photo"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/settings/trips/:slug/photo"]['response']>>
+        }
+      }
     }
   }
   /** Any route by "METHOD /path". */

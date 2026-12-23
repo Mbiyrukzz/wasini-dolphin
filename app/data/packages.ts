@@ -1,7 +1,7 @@
 /**
  * The trips, before staff change anything. Prices, names and texts are
  * edited on /staff/settings, and what is saved there wins over this file.
- * Pictures, stops and packing lists are edited here.
+ * Stops and packing lists are edited here.
  *
  * Prices are in Kenyan shillings, per person. `null` means "not set yet":
  * the site then says the price is confirmed on request.
@@ -26,6 +26,12 @@ export interface TourPackage {
   bring: string[]
   priceAdult: number | null
   priceChild: number | null
+  /** For residents of Kenya. null: they pay the normal price. */
+  priceAdultResident?: number | null
+  priceChildResident?: number | null
+  /** What the price covers, and what it doesn't. Filled in by staff. */
+  includes?: string[]
+  excludes?: string[]
   /** Takes seats on the boat. Trips on land don't count towards its limit. */
   usesBoat: boolean
   sw: TripText
@@ -39,6 +45,8 @@ export interface TripText {
   imageAlt: string
   stops: { title: string; text: string }[]
   bring: string[]
+  includes?: string[]
+  excludes?: string[]
 }
 
 export const departures = ['Shimoni', 'Diani Beach', 'Mombasa'] as const

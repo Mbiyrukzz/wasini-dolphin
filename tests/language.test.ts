@@ -30,8 +30,14 @@ test('messages the server sends to guests are translated', () => {
     assert.ok(found.length > 2, file)
     assert.deepEqual(found.filter((text) => !(text in sw)), [], file)
   }
+  // Account emails: every text in the letters and every notice title.
+  const letters = [...fs.readFileSync('app/mail/mailer.ts', 'utf8').matchAll(/(?:subject|heading|intro|button|end): '([^']+)'|\['([^']+)',/g)].map((m) => m[1] ?? m[2])
+  const notices = [...fs.readFileSync('app/controllers/AuthController.ts', 'utf8').matchAll(/this\.notify\(req, user, "([^"]+)", "([^"]+)"/g)].flatMap((m) => [m[1], m[2]])
+  assert.ok(letters.length >= 18 && notices.length === 8)
+  assert.deepEqual([...letters, ...notices].filter((text) => !(text in sw)), [])
+
   const mail = fs.readFileSync('app/mail/BookingMail.ts', 'utf8').split("'office-new': {")[0]
   const texts = [...mail.matchAll(/(?:subject|heading|intro): (?:'([^']+)'|"([^"]+)")/g)].map((m) => m[1] ?? m[2])
-  assert.equal(texts.length, 18)
+  assert.equal(texts.length, 24)
   assert.deepEqual(texts.filter((text) => !(text in sw)), [])
 })

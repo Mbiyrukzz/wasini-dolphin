@@ -1,4 +1,4 @@
-import { validate, required, nullable, isEmail, isString, isInteger, min, max, maxLength, matches, oneOf, withMessage } from '@tylix/shared/validation'
+import { validate, required, nullable, isBoolean, isEmail, isString, isInteger, min, max, maxLength, matches, oneOf, withMessage } from '@tylix/shared/validation'
 import { departures, MAX_GUESTS } from '../data/packages.js'
 import { say } from '../services/Say.js'
 
@@ -32,10 +32,12 @@ interface Options {
   maxGuests?: number
   /** Without an account: name and email are needed too. */
   guest?: boolean
+  /** Taken by staff: the email is optional and today is allowed. */
+  staff?: boolean
   locale?: string
 }
 
-export function validateBooking(data: unknown, { trips, maxGuests = MAX_GUESTS, guest = false, locale = 'en' }: Options): { valid: boolean; errors: Record<string, string[]> } {
+export function validateBooking(data: unknown, { trips, maxGuests = MAX_GUESTS, guest = false, staff = false, locale = 'en' }: Options): { valid: boolean; errors: Record<string, string[]> } {
   const tooMany = 'Online bookings take up to {count} guests.'
   const schema = {
     package: [withMessage(required, 'Choose a trip.'), oneOf(trips, 'Choose a trip from the list.')],
@@ -45,7 +47,9 @@ export function validateBooking(data: unknown, { trips, maxGuests = MAX_GUESTS, 
     children: [withMessage(required, 'How many children are coming?'), withMessage(isInteger, 'Enter a whole number.'), min(0, 'Enter 0 or more.'), max(maxGuests, tooMany)],
     phone: [withMessage(required, 'Add a phone number we can reach you on.'), isString, matches(/^\+?[\d\s()-]{7,30}$/, 'Enter a valid phone number.')],
     notes: [nullable, isString, maxLength(1000, 'Keep notes under 1,000 characters.')],
+    resident: [nullable, isBoolean],
     ...(guest ? guestSchema : {}),
+    ...(staff ? { ...guestSchema, email: [nullable, ...guestSchema.email.slice(1)] } : {}),
   }
   const body = (data ?? {}) as Record<string, unknown>
   const result = validate(body, schema)
@@ -54,7 +58,8 @@ export function validateBooking(data: unknown, { trips, maxGuests = MAX_GUESTS, 
   if (!errors.date) {
     const day = body.date
     if (!isRealDay(day)) errors.date = ['Choose a valid date.']
-    else if (day < coastDay(1)) errors.date = ['Choose tomorrow or a later date.']
+    else if (staff && day < coastDay()) errors.date = ['Choose today or a later date.']
+    else if (!staff && day < coastDay(1)) errors.date = ['Choose tomorrow or a later date.']
     else if (day > coastDay(365)) errors.date = ['We take bookings up to a year ahead.']
   }
   if (!errors.adults && !errors.children && Number(body.adults) + Number(body.children) > maxGuests) errors.adults = [tooMany]

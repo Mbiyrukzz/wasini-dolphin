@@ -15,10 +15,26 @@ export interface TripEdit {
   descriptionSw: string
   priceAdult: number | null
   priceChild: number | null
+  priceAdultResident: number | null
+  priceChildResident: number | null
+  /** One thing per line. */
+  includes: string
+  excludes: string
+  includesSw: string
+  excludesSw: string
   hidden: boolean
 }
 
-export type Trip = TourPackage & { hidden: boolean }
+/** A photo uploaded by staff, with what it shows. */
+export interface TripPhoto {
+  image: string
+  alt: string
+  altSw: string
+}
+
+export type Trip = TourPackage & { hidden: boolean; ownPhoto: boolean }
+
+const lines = (text?: string) => (text ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
 
 async function read<T>(name: string): Promise<Partial<T>> {
   const row = await Setting.where('name', name).first()
@@ -45,18 +61,43 @@ export async function saveSite(value: Omit<Site, 'name'>) {
 
 /** Every trip as it stands now, hidden ones included. */
 export async function getTrips(): Promise<Trip[]> {
-  const rows = await Setting.query().whereIn('name', packages.map((p) => `trip:${p.slug}`)).get()
-  const edits = new Map(rows.map((r) => [String(r.name), JSON.parse(String(r.value)) as TripEdit]))
+  const rows = await Setting.query().whereIn('name', packages.flatMap((p) => [`trip:${p.slug}`, `photo:${p.slug}`])).get()
+  const saved = new Map(rows.map((r) => [String(r.name), JSON.parse(String(r.value)) as unknown]))
   return packages.map((p) => {
-    const e = edits.get(`trip:${p.slug}`)
-    if (!e) return { ...p, hidden: false }
-    const { nameSw, summarySw, descriptionSw, ...english } = e
-    return { ...p, ...english, sw: { ...p.sw, name: nameSw, summary: summarySw, description: descriptionSw } }
+    const photo = saved.get(`photo:${p.slug}`) as TripPhoto | undefined
+    const shown = {
+      ...p, hidden: false, ownPhoto: !!photo,
+      ...(photo && { image: photo.image, imageAlt: photo.alt }),
+      sw: { ...p.sw, ...(photo && { imageAlt: photo.altSw || photo.alt }) },
+    }
+    const e = saved.get(`trip:${p.slug}`) as TripEdit | undefined
+    if (!e) return shown
+    const { nameSw, summarySw, descriptionSw, includesSw, excludesSw, includes, excludes, ...english } = e
+    return {
+      ...shown, ...english, includes: lines(includes), excludes: lines(excludes),
+      sw: { ...shown.sw, name: nameSw, summary: summarySw, description: descriptionSw, includes: lines(includesSw), excludes: lines(excludesSw) },
+    }
   })
 }
 
 export async function saveTrip(slug: string, edit: TripEdit) {
   await write(`trip:${slug}`, edit)
+}
+
+/** Sets a trip's photo, or goes back to the original one. Returns the photo it replaced. */
+export async function savePhotoOf(slug: string, photo: TripPhoto | null): Promise<string | undefined> {
+  const before = await read<TripPhoto>(`photo:${slug}`)
+  if (photo) await write(`photo:${slug}`, photo)
+  else await Setting.query().where('name', `photo:${slug}`).delete()
+  return before.image
+}
+
+/** What a group pays, or null when a price it needs isn't set. */
+export function quote(trip: Trip, adults: number, children: number, resident: boolean): number | null {
+  const local = resident && trip.priceAdultResident != null
+  const [adult, child] = local ? [trip.priceAdultResident, trip.priceChildResident] : [trip.priceAdult, trip.priceChild]
+  if (adult == null || (children > 0 && child == null)) return null
+  return adults * adult + children * (child ?? 0)
 }
 
 /** A trip on sale, or undefined. */
@@ -66,7 +107,7 @@ export async function findTrip(slug: unknown): Promise<Trip | undefined> {
 
 /** The trip in one language, for a page or an email. */
 export function inLanguage(trip: Trip, locale: Locale) {
-  const { sw, hidden, ...rest } = trip
+  const { sw, hidden, ownPhoto, ...rest } = trip
   return locale === 'sw' ? { ...rest, ...sw } : rest
 }
 

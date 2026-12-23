@@ -1,0 +1,20 @@
+component StaffNav
+
+props
+  current: string
+
+state
+  links: [
+    { id: "bookings", label: "Bookings", href: "/staff" },
+    { id: "new", label: "Add a booking", href: "/staff/new" },
+    { id: "day", label: "Passenger list", href: "/staff/day" },
+    { id: "dates", label: "Closed dates", href: "/staff/dates" },
+    { id: "settings", label: "Prices and settings", href: "/staff/settings" }
+  ]
+
+template
+  <nav class="wd-staffnav" aria-label="Staff pages">
+{{#each l in links}}
+    <a href="{{ l.href }}" class="wd-filter" aria-current="{{ l.id is current ? 'page' : 'false' }}">{{ l.label }}</a>
+{{/each}}
+  </nav>

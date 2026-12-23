@@ -75,6 +75,21 @@ action
     this.busy = false
   }
 
+  async payByCard() {
+    if this.busy {
+      return null
+    }
+    this.busy = true
+    this.error = ""
+    const result = await useApi(`/api/public/trips/${this.token}/card`, { method: "POST" })
+    if result.ok {
+      window.location.href = result.data.url
+      return null
+    }
+    this.error = result.error ?? t("That didn’t work. Check your connection and try again.")
+    this.busy = false
+  }
+
   watchPayment() {
     clearInterval(this.poll)
     let left = 40
@@ -122,21 +137,31 @@ template
 {{/if}}
 
 {{#if b.paid > 0}}
-        <p class="tx-alert tx-alert-success mt-8" role="status">{{ t("Deposit paid: {amount}.", { amount: money(b.paid) }) }} {{ b.receipt ? t("M-Pesa receipt {receipt}.", { receipt: b.receipt }) : "" }}</p>
-{{#else if b.payment is "pending" and b.can_pay}}
+        <p class="tx-alert tx-alert-success mt-8" role="status">{{ t("Paid so far: {amount}.", { amount: money(b.paid) }) }} {{ b.receipt ? t("Receipt {receipt}.", { receipt: b.receipt }) : "" }}</p>
+{{#else if b.payment is "pending" and b.payment_method is "mpesa" and b.can_pay}}
         <p class="tx-alert tx-alert-info mt-8" role="status">{{ t("Check your phone and enter your M-Pesa PIN. This page updates by itself.") }}</p>
 {{#else if b.can_pay}}
-        <form onsubmit.prevent="{{ pay() }}" novalidate class="wd-summary p-6 mt-8 grid gap-4">
+        <div class="wd-summary p-6 mt-8 grid gap-4">
           <h2 class="text-xl">{{ t("Pay your deposit of {amount}", { amount: money(b.deposit) }) }}</h2>
 {{#if b.payment is "failed"}}
           <p class="wd-error" role="status">{{ t("The last payment didn’t go through. You can try again.") }}</p>
 {{/if}}
+{{#if b.payment is "pending"}}
+          <p class="text-soft" role="status">{{ t("The card payment is not finished. If you did pay, this page updates by itself.") }}</p>
+{{/if}}
+{{#if b.pay_with.includes("mpesa")}}
+          <form onsubmit.prevent="{{ pay() }}" novalidate class="grid gap-4">
           <div class="wd-field">
             <label for="p-phone" class="tx-label">{{ t("Safaricom number") }}</label>
             <input id="p-phone" type="tel" autocomplete="tel" class="tx-input" bind:value="{{ phone }}" />
           </div>
           <div><button type="submit" disabled="{{ busy }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ busy ? t("Sending…") : t("Pay with M-Pesa") }}</button></div>
-        </form>
+          </form>
+{{/if}}
+{{#if b.pay_with.includes("card")}}
+          <div><button type="button" onclick="{{ payByCard() }}" disabled="{{ busy }}" class="{{ b.pay_with.length > 1 ? 'tx-btn tx-btn-outline wd-btn-lg' : 'tx-btn tx-btn-primary wd-btn-lg' }}">{{ t("Pay by card") }}</button></div>
+{{/if}}
+        </div>
 {{/if}}
 
 {{#if error}}

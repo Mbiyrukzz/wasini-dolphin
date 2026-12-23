@@ -1,0 +1,223 @@
+page StaffNew
+
+import StaffNav from "../components/StaffNav"
+
+title "Add a booking | Wasini Dolphin One"
+
+needs
+  Auth
+
+load
+  catalogue: GET "/api/public/catalogue"
+
+state
+  ready: false
+  denied: false
+  today: ""
+  form: { package: "", departure: "", date: "", adults: 2, children: 0, name: "", phone: "", email: "", total_price: "", notes: "", locale: "en" }
+  touched: false
+  errors: {}
+  error: ""
+  full: false
+  saving: false
+  made: null
+
+computed
+  whatsappLink() {
+    // wa.me needs the country code: a number starting with 0 is Kenyan.
+    if not this.made {
+      return ""
+    }
+    const digits = this.made.phone.replace(/\D/g, "").replace(/^0(?=[17]\d{8}$)/, "254")
+    const text = `Your trip with Wasini Dolphin One is confirmed. Reference ${this.made.reference}. See it here: ${window.location.origin}/trip/${this.made.token}`
+    return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+  }
+
+action
+  set(key, value) {
+    if key is "total_price" {
+      this.touched = true
+    }
+    this.form = { ...this.form, [key]: value }
+    // A new date or group needs a new check.
+    this.full = false
+    this.error = ""
+    if not this.touched {
+      this.form = { ...this.form, total_price: this.suggest() }
+    }
+  }
+
+  suggest() {
+    // Our normal price, until someone types another one.
+    const p = (this.catalogue.data?.packages ?? []).find(x => x.slug is this.form.package)
+    const kids = Number(this.form.children) or 0
+    if not p?.priceAdult or (kids > 0 and not p.priceChild) {
+      return ""
+    }
+    return p.priceAdult * (Number(this.form.adults) or 0) + (p.priceChild ?? 0) * kids
+  }
+
+  another() {
+    this.made = null
+    this.touched = false
+    this.form = { ...this.form, name: "", phone: "", email: "", notes: "", total_price: "" }
+    this.form = { ...this.form, total_price: this.suggest() }
+  }
+
+  async save() {
+    if this.saving {
+      return null
+    }
+    this.saving = true
+    this.errors = {}
+    this.error = ""
+    const price = String(this.form.total_price).trim()
+    const body = { ...this.form, adults: Number(this.form.adults), children: Number(this.form.children), total_price: price is "" ? null : Number(price), overbook: this.full }
+    if this.form.email.trim() is "" {
+      body.email = null
+    }
+    const result = await useApi("/api/staff/bookings", { method: "POST", body: body })
+    if result.ok {
+      this.made = result.data
+      this.full = false
+      window.scrollTo(0, 0)
+    } else if result.status is 422 {
+      this.errors = result.data?.errors ?? {}
+      this.error = "Not saved. Check the marked fields."
+    } else {
+      this.full = result.data?.code is "FULL"
+      this.error = result.error ?? "That didn't save. Check your connection and try again."
+    }
+    this.saving = false
+  }
+
+onMount
+  async {
+    if not Auth.user {
+      window.location.href = "/login?next=/staff/new"
+      return null
+    }
+    const result = await useApi("/api/staff/closed-days")
+    this.denied = result.status is 403
+    this.today = result.data?.today ?? ""
+    this.ready = true
+  }
+
+template
+{{#if ready}}
+  <div class="wd-wrap py-12 md:py-16" data-staff>
+{{#if denied}}
+    <h1 class="wd-h2">Add a booking</h1>
+    <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
+{{#else}}
+    <StaffNav current="new" />
+{{#if made}}
+    <div role="status">
+      <h1 class="wd-h2">Booking saved</h1>
+      <p class="wd-lead">{{ made?.guest_name }} is confirmed. The reference is {{ made?.reference }}. {{ made?.guest_email ? "We emailed them the details." : "They have no email address here, so send them this link yourself." }}</p>
+      <p class="mt-4"><a class="tx-link break-words" href="{{ '/trip/' + made?.token }}">Their private trip page</a></p>
+      <div class="flex flex-wrap gap-3 mt-8">
+        <a href="{{ whatsappLink }}" target="_blank" rel="noopener" class="tx-btn tx-btn-outline">Send the link on WhatsApp</a>
+        <button type="button" class="tx-btn tx-btn-primary" onclick="{{ another() }}">Add another</button>
+        <a href="/staff" class="tx-btn tx-btn-outline">See all bookings</a>
+      </div>
+    </div>
+{{#else}}
+    <h1 class="wd-h2">Add a booking</h1>
+    <p class="wd-lead">For guests who booked by phone, WhatsApp or in person. It is confirmed at once and takes seats on the boat.</p>
+    <form onsubmit.prevent="{{ save() }}" novalidate class="grid sm:grid-cols-2 gap-5 mt-8 max-w-3xl">
+      <div class="wd-field sm:col-span-2">
+        <label for="n-package" class="tx-label">Trip</label>
+        <select id="n-package" class="tx-input" value="{{ form.package }}" onchange="{{ set('package', event.target.value) }}">
+          <option value="">Choose a trip</option>
+{{#each p in catalogue.data?.packages ?? []}}
+          <option value="{{ p.slug }}">{{ p.name }}</option>
+{{/each}}
+        </select>
+{{#if errors.package}}
+        <p class="wd-error" role="alert">{{ errors.package?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="n-departure" class="tx-label">Leaving from</label>
+        <select id="n-departure" class="tx-input" value="{{ form.departure }}" onchange="{{ set('departure', event.target.value) }}">
+          <option value="">Choose a place</option>
+{{#each d in catalogue.data?.departures ?? []}}
+          <option value="{{ d }}">{{ d }}</option>
+{{/each}}
+        </select>
+{{#if errors.departure}}
+        <p class="wd-error" role="alert">{{ errors.departure?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="n-date" class="tx-label">Date</label>
+        <input id="n-date" type="date" min="{{ today }}" class="tx-input" value="{{ form.date }}" onchange="{{ set('date', event.target.value) }}" />
+{{#if errors.date}}
+        <p class="wd-error" role="alert">{{ errors.date?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="n-adults" class="tx-label">Adults</label>
+        <input id="n-adults" type="number" min="1" class="tx-input" value="{{ form.adults }}" oninput="{{ set('adults', event.target.value) }}" />
+{{#if errors.adults}}
+        <p class="wd-error" role="alert">{{ errors.adults?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="n-children" class="tx-label">Children</label>
+        <input id="n-children" type="number" min="0" class="tx-input" value="{{ form.children }}" oninput="{{ set('children', event.target.value) }}" />
+{{#if errors.children}}
+        <p class="wd-error" role="alert">{{ errors.children?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="n-name" class="tx-label">Guest’s name</label>
+        <input id="n-name" type="text" class="tx-input" value="{{ form.name }}" oninput="{{ set('name', event.target.value) }}" />
+{{#if errors.name}}
+        <p class="wd-error" role="alert">{{ errors.name?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="n-phone" class="tx-label">Phone or WhatsApp number</label>
+        <input id="n-phone" type="tel" class="tx-input" value="{{ form.phone }}" oninput="{{ set('phone', event.target.value) }}" />
+{{#if errors.phone}}
+        <p class="wd-error" role="alert">{{ errors.phone?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="n-email" class="tx-label">Email (optional)</label>
+        <input id="n-email" type="email" class="tx-input" value="{{ form.email }}" oninput="{{ set('email', event.target.value) }}" />
+{{#if errors.email}}
+        <p class="wd-error" role="alert">{{ errors.email?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="n-locale" class="tx-label">Language for their emails</label>
+        <select id="n-locale" class="tx-input" value="{{ form.locale }}" onchange="{{ set('locale', event.target.value) }}">
+          <option value="en">English</option>
+          <option value="sw">Kiswahili</option>
+        </select>
+      </div>
+      <div class="wd-field sm:col-span-2">
+        <label for="n-price" class="tx-label">Total price for the group, in KES</label>
+        <input id="n-price" type="number" min="0" step="1" class="tx-input" value="{{ form.total_price }}" oninput="{{ set('total_price', event.target.value) }}" />
+{{#if errors.total_price}}
+        <p class="wd-error" role="alert">{{ errors.total_price?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field sm:col-span-2">
+        <label for="n-notes" class="tx-label">Notes, like allergies (optional)</label>
+        <textarea id="n-notes" rows="3" maxlength="1000" class="tx-input" value="{{ form.notes }}" oninput="{{ set('notes', event.target.value) }}"></textarea>
+      </div>
+      <div class="sm:col-span-2">
+{{#if error}}
+        <p class="tx-alert tx-alert-error" role="alert">{{ error }}</p>
+{{/if}}
+        <button type="submit" disabled="{{ saving }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ saving ? "Saving…" : (full ? "Save anyway" : "Save booking") }}</button>
+      </div>
+    </form>
+{{/if}}
+{{/if}}
+  </div>
+{{/if}}

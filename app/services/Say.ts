@@ -16,6 +16,13 @@ export function say(locale: string | null | undefined, text: string, values: Rec
   return text.replace(/\{(\w+)\}/g, (all, name: string) => (name in values ? String(values[name]) : all))
 }
 
+/** The language someone uses the site in: their choice, else their browser's. */
+export function visitorLocale(req: { headers?: Record<string, unknown> }): 'en' | 'sw' {
+  const chosen = /(?:^|;\s*)tylix_locale=(\w+)/.exec(String(req.headers?.cookie ?? ''))?.[1]
+  const wanted = chosen ?? String(req.headers?.['accept-language'] ?? '').slice(0, 2).toLowerCase()
+  return wanted === 'sw' ? 'sw' : 'en'
+}
+
 export function dayText(locale: string | null | undefined, day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString(locale === 'sw' ? 'sw-KE' : 'en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',

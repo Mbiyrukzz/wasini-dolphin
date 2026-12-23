@@ -3,8 +3,10 @@ import { Model } from '@tylix/orm'
 export interface PaymentAttributes {
   id: number
   booking_id: number
+  /** In KES. Below zero for money given back. */
   amount: number
-  phone: string
+  method: 'mpesa' | 'card' | 'cash' | 'bank'
+  phone: string | null
   checkout_id: string | null
   status: 'pending' | 'paid' | 'failed'
   receipt: string | null
@@ -17,5 +19,5 @@ export interface PaymentAttributes {
 
 export class Payment extends Model {
   static table = 'payments'
-  static fillable: string[] = ['booking_id', 'amount', 'phone', 'asked_at', 'checkout_id', 'status', 'receipt', 'detail']
+  static fillable: string[] = ['booking_id', 'amount', 'method', 'phone', 'asked_at', 'checkout_id', 'status', 'receipt', 'detail']
 }

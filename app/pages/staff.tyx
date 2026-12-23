@@ -1,5 +1,7 @@
 page StaffBookings
 
+import StaffNav from "./components/StaffNav"
+
 title "Bookings | Wasini Dolphin One"
 
 needs
@@ -11,6 +13,12 @@ state
   today: ""
   bookings: []
   seats: null
+  closed: []
+  date: ""
+  amount: ""
+  method: "cash"
+  receipt: ""
+  refund: false
   full: false
   view: "waiting"
   error: ""
@@ -29,8 +37,16 @@ state
   words: {
     confirm: { title: "Confirm this trip", hint: "Where and when to meet", button: "Confirm and email the guest" },
     decline: { title: "Decline this request", hint: "Why not, or another day you can offer", button: "Decline and email the guest" },
-    cancel: { title: "Cancel this confirmed trip", hint: "Why it is cancelled", button: "Cancel trip and email the guest" }
+    cancel: { title: "Cancel this confirmed trip", hint: "Why it is cancelled", button: "Cancel trip and email the guest" },
+    move: { title: "Move to another day", hint: "Why it moved, or a new meeting time", button: "Move and email the guest" },
+    pay: { title: "Record a payment", hint: "", button: "Save payment" }
   }
+  methods: [
+    { id: "cash", label: "Cash" },
+    { id: "mpesa", label: "M-Pesa" },
+    { id: "card", label: "Card" },
+    { id: "bank", label: "Bank transfer" }
+  ]
 
 computed
   shown() {
@@ -66,6 +82,10 @@ action
     this.mode = mode
     this.price = b.total_price ?? ""
     this.note = ""
+    this.date = ""
+    this.amount = ""
+    this.receipt = ""
+    this.refund = false
     this.formError = ""
     this.full = false
   }
@@ -96,6 +116,18 @@ action
     return others.reduce((n, x) => n + x.adults + x.children, 0) + b.adults + b.children > this.seats
   }
 
+  owed(b) {
+    return b.total_price is null ? 0 : b.total_price - (b.paid ?? 0)
+  }
+
+  setMethod(value) {
+    this.method = value
+  }
+
+  setRefund(value) {
+    this.refund = value
+  }
+
   formatDay(value) {
     return new Date(value + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   }
@@ -111,6 +143,7 @@ action
       this.today = result.data.today
       this.bookings = result.data.bookings
       this.seats = result.data.seats
+      this.closed = result.data.closed ?? []
     } else if result.status is 403 {
       this.denied = true
     } else {
@@ -131,11 +164,32 @@ action
       body.total_price = Number(this.price)
       body.overbook = this.full
     }
+    if this.mode is "move" {
+      if not this.date {
+        this.formError = "Choose the new date."
+        return null
+      }
+      body.date = this.date
+      body.overbook = this.full
+    }
+    if this.mode is "pay" {
+      if not (Number(this.amount) > 0) {
+        this.formError = "Enter the amount."
+        return null
+      }
+      delete body.note
+      Object.assign(body, { amount: Number(this.amount), method: this.method, receipt: this.receipt, refund: this.refund })
+    }
     this.saving = true
     this.formError = ""
-    const result = await useApi(`/api/staff/bookings/${b.id}/${this.mode}`, { method: "POST", body: body })
+    const path = this.mode is "pay" ? "payments" : this.mode
+    const result = await useApi(`/api/staff/bookings/${b.id}/${path}`, { method: "POST", body: body })
     if result.ok {
       this.bookings = this.bookings.map(x => x.id is b.id ? result.data : x)
+      if this.mode is "move" {
+        // Back in date order.
+        await this.load()
+      }
       this.close()
     } else if result.status is 422 {
       const errors = result.data?.errors ?? {}
@@ -162,10 +216,10 @@ onMount
 template
 {{#if ready}}
   <div class="wd-wrap py-12 md:py-16" data-staff>
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <h1 class="wd-h2">Bookings</h1>
-      <a href="/staff/settings" class="tx-btn tx-btn-outline">Prices and settings</a>
-    </div>
+{{#if not denied}}
+    <StaffNav current="bookings" />
+{{/if}}
+    <h1 class="wd-h2">Bookings</h1>
 {{#if denied}}
     <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
     <a href="/dashboard" class="tx-btn tx-btn-primary wd-btn-lg mt-8">See my trips</a>
@@ -192,6 +246,12 @@ template
             <h2 class="text-xl mt-3">{{ formatDay(b.trip_date) }}</h2>
             <p class="mt-1">{{ b.package_name }}</p>
             <p class="text-soft">{{ guests(b) }}, from {{ b.departure }}</p>
+{{#if b.resident}}
+            <p class="text-soft">Resident price</p>
+{{/if}}
+{{#if closed.includes(b.trip_date) and group(b) is not "closed"}}
+            <p class="wd-error">You closed this day. Move the trip or cancel it.</p>
+{{/if}}
 {{#if boatLine(b)}}
             <p class="{{ overfull(b) ? 'wd-error' : 'text-sm text-muted mt-1' }}">{{ boatLine(b) }}{{ overfull(b) ? ". This group does not fit." : "" }}</p>
 {{/if}}
@@ -207,18 +267,27 @@ template
           <div class="md:text-right">
             <p class="font-semibold">{{ b.total_price is null ? "No price yet" : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
 {{#if b.paid > 0}}
-            <p class="text-sm mt-1">Deposit paid: KES {{ b.paid.toLocaleString("en-KE") }}{{ b.receipt ? " (" + b.receipt + ")" : "" }}</p>
+            <p class="text-sm mt-1">Paid: KES {{ b.paid.toLocaleString("en-KE") }}{{ b.receipt ? " (" + b.receipt + ")" : "" }}</p>
 {{#if b.status is "cancelled"}}
-            <p class="wd-error">Refund it by hand if it is due.</p>
+            <p class="wd-error">If you give it back, record the refund here.</p>
 {{/if}}
 {{/if}}
-{{#if openId is not b.id and b.trip_date >= today}}
+{{#if b.status is "confirmed" and owed(b) > 0}}
+            <p class="text-sm font-semibold mt-1">Still to pay: KES {{ owed(b).toLocaleString("en-KE") }}</p>
+{{/if}}
+{{#if openId is not b.id}}
             <div class="flex flex-wrap gap-2 mt-4 md:justify-end">
-{{#if b.status is "requested"}}
+{{#if b.status is "requested" and b.trip_date >= today}}
               <button type="button" onclick="{{ open(b, 'confirm') }}" class="tx-btn tx-btn-primary">Confirm</button>
               <button type="button" onclick="{{ open(b, 'decline') }}" class="tx-btn tx-btn-danger">Decline</button>
 {{/if}}
-{{#if b.status is "confirmed"}}
+{{#if b.status is "confirmed" or b.paid > 0}}
+              <button type="button" onclick="{{ open(b, 'pay') }}" class="tx-btn tx-btn-outline">Record payment</button>
+{{/if}}
+{{#if b.status is "confirmed" or (b.status is "requested" and b.trip_date >= today)}}
+              <button type="button" onclick="{{ open(b, 'move') }}" class="tx-btn tx-btn-outline">Move</button>
+{{/if}}
+{{#if b.status is "confirmed" and b.trip_date >= today}}
               <button type="button" onclick="{{ open(b, 'cancel') }}" class="tx-btn tx-btn-danger">Cancel trip</button>
 {{/if}}
             </div>
@@ -242,15 +311,41 @@ template
             <input id="s-price" type="number" min="0" step="1" class="tx-input" bind:value="{{ price }}" />
           </div>
 {{/if}}
+{{#if mode is "move"}}
+          <div class="wd-field">
+            <label for="s-date" class="tx-label">New date</label>
+            <input id="s-date" type="date" min="{{ today }}" class="tx-input" bind:value="{{ date }}" />
+          </div>
+{{/if}}
+{{#if mode is "pay"}}
+          <div class="wd-field">
+            <label for="s-amount" class="tx-label">Amount, in KES</label>
+            <input id="s-amount" type="number" min="1" step="1" class="tx-input" bind:value="{{ amount }}" />
+          </div>
+          <div class="wd-field">
+            <label for="s-method" class="tx-label">How it was paid</label>
+            <select id="s-method" class="tx-input" onchange="{{ setMethod(event.target.value) }}">
+{{#each m in methods}}
+              <option value="{{ m.id }}" selected="{{ m.id is method }}">{{ m.label }}</option>
+{{/each}}
+            </select>
+          </div>
+          <div class="wd-field">
+            <label for="s-receipt" class="tx-label">Receipt number (optional)</label>
+            <input id="s-receipt" type="text" maxlength="40" class="tx-input" bind:value="{{ receipt }}" />
+          </div>
+          <label class="flex items-center gap-3"><input id="s-refund" type="checkbox" class="tx-check" checked="{{ refund }}" onchange="{{ setRefund(event.target.checked) }}" /> This is money we gave back</label>
+{{#else}}
           <div class="wd-field">
             <label for="s-note" class="tx-label">Message to the guest (optional)</label>
             <textarea id="s-note" rows="3" maxlength="1000" class="tx-input" placeholder="{{ words[mode].hint }}" bind:value="{{ note }}"></textarea>
           </div>
+{{/if}}
 {{#if formError}}
           <p class="wd-error" role="alert">{{ formError }}</p>
 {{/if}}
           <div class="flex flex-wrap gap-2">
-            <button type="submit" disabled="{{ saving }}" class="{{ mode is 'confirm' ? 'tx-btn tx-btn-primary' : 'tx-btn tx-btn-danger' }}">{{ saving ? "Saving…" : (full ? "Confirm anyway" : words[mode].button) }}</button>
+            <button type="submit" disabled="{{ saving }}" class="{{ mode is 'decline' or mode is 'cancel' ? 'tx-btn tx-btn-danger' : 'tx-btn tx-btn-primary' }}">{{ saving ? "Saving…" : (full ? "Save anyway" : words[mode].button) }}</button>
             <button type="button" onclick="{{ close() }}" class="tx-btn tx-btn-ghost">Back</button>
           </div>
         </form>

@@ -1,0 +1,124 @@
+page StaffDay
+
+import StaffNav from "../components/StaffNav"
+
+title "Passenger list | Wasini Dolphin One"
+
+needs
+  Auth
+
+state
+  ready: false
+  denied: false
+  error: ""
+  day: ""
+  bookings: []
+
+computed
+  list() {
+    return this.bookings.filter(b => b.trip_date is this.day and b.status is "confirmed").sort((a, b) => a.departure.localeCompare(b.departure) or a.guest_name.localeCompare(b.guest_name))
+  }
+
+  waiting() {
+    return this.bookings.filter(b => b.trip_date is this.day and b.status is "requested").length
+  }
+
+  people() {
+    const adults = this.list.reduce((n, b) => n + b.adults, 0)
+    const children = this.list.reduce((n, b) => n + b.children, 0)
+    return `${adults + children} guests: ${adults} adults, ${children} children`
+  }
+
+  toCollect() {
+    return this.list.reduce((n, b) => n + Math.max(0, this.owed(b)), 0)
+  }
+
+action
+  owed(b) {
+    return b.total_price is null ? 0 : b.total_price - (b.paid ?? 0)
+  }
+
+  money(n) {
+    return "KES " + n.toLocaleString("en-KE")
+  }
+
+  formatDay(value) {
+    return value ? new Date(value + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""
+  }
+
+  printList() {
+    window.print()
+  }
+
+onMount
+  async {
+    if not Auth.user {
+      window.location.href = "/login?next=/staff/day"
+      return null
+    }
+    const result = await useApi("/api/staff/bookings")
+    if result.ok {
+      this.bookings = result.data.bookings
+      // The next day with confirmed guests, or today.
+      const next = result.data.bookings.filter(b => b.status is "confirmed" and b.trip_date >= result.data.today).map(b => b.trip_date).sort()[0]
+      this.day = next ?? result.data.today
+    } else if result.status is 403 {
+      this.denied = true
+    } else {
+      this.error = result.error ?? "We couldn't load the bookings. Reload the page to try again."
+    }
+    this.ready = true
+  }
+
+template
+{{#if ready}}
+  <div class="wd-wrap py-12 md:py-16" data-staff>
+{{#if denied}}
+    <h1 class="wd-h2">Passenger list</h1>
+    <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
+{{#else}}
+    <StaffNav current="day" />
+    <h1 class="wd-h2">Passenger list</h1>
+    <div class="flex flex-wrap items-end gap-3 mt-6 wd-noprint">
+      <div class="wd-field">
+        <label for="p-day" class="tx-label">Day</label>
+        <input id="p-day" type="date" class="tx-input" style="margin:0" bind:value="{{ day }}" />
+      </div>
+      <button type="button" class="tx-btn tx-btn-outline" onclick="{{ printList() }}">Print</button>
+    </div>
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error mt-6">{{ error }}</p>
+{{/if}}
+
+    <h2 class="text-2xl mt-8">{{ formatDay(day) }}</h2>
+{{#if list.length is 0}}
+    <p class="text-soft mt-3">No confirmed guests on this day.</p>
+{{#else}}
+    <p class="mt-2">{{ people }}. {{ toCollect > 0 ? "Still to collect: " + money(toCollect) + "." : "Everything is paid." }}</p>
+    <ul class="wd-manifest">
+{{#each b in list}}
+      <li>
+        <div>
+          <p class="font-semibold">{{ b.guest_name }}</p>
+          <p><a class="tx-link" href="{{ 'tel:' + b.phone.replace(/[^+\d]/g, '') }}">{{ b.phone }}</a></p>
+          <p class="text-sm text-muted">{{ b.reference }}</p>
+        </div>
+        <div>
+          <p>{{ b.adults }} adults, {{ b.children }} children</p>
+          <p>{{ b.package_name }}</p>
+          <p class="text-soft">From {{ b.departure }}</p>
+        </div>
+        <div>
+          <p class="font-semibold">{{ owed(b) > 0 ? "To pay: " + money(owed(b)) : "Paid" }}{{ b.resident ? ", resident price" : "" }}</p>
+          <p class="whitespace-pre-line break-words">{{ b.notes ?? "" }}</p>
+        </div>
+      </li>
+{{/each}}
+    </ul>
+{{/if}}
+{{#if waiting > 0}}
+    <p class="mt-4 text-soft wd-noprint">{{ waiting }} more {{ waiting is 1 ? "request is" : "requests are" }} waiting for an answer on the Bookings page.</p>
+{{/if}}
+{{/if}}
+  </div>
+{{/if}}

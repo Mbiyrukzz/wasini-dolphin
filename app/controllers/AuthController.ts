@@ -43,6 +43,7 @@ import {
 } from "@tylix/auth";
 import type { Activity, ActivityEvent, Auth, MagicLinks, OAuth, OAuthProfile, OAuthProvider, PasskeyResponse, Passkeys } from "@tylix/auth";
 import { sendMagicLinkEmail, sendPasswordResetEmail, sendSecurityNotice, sendVerificationEmail } from "../mail/mailer.js";
+import { visitorLocale } from "../services/Say.js";
 import {
     validateRegister,
     validateLogin,
@@ -258,14 +259,14 @@ export class AuthController {
         const { cookies } = await this.auth.signIn(req, user.id, { persistent });
         const signedIn = await this.activity.signedIn(req, user.id, method);
         if (signedIn.newDevice) {
-            this.notify(user, "New sign-in to your account", "Someone signed in to your account from a browser we haven't seen before.", signedIn.event);
+            this.notify(req, user, "New sign-in to your account", "Someone signed in to your account from a browser we haven't seen before.", signedIn.event);
         }
         return [...cookies, ...signedIn.cookies];
     }
 
     // Not awaited: a slow mail server must not hold up the answer.
-    notify(user: { id: number; email: string }, title: string, message: string, event: ActivityEvent) {
-        sendSecurityNotice(user, { title, message, event }, this.mailConfig).catch((err: unknown) => console.error("Security email failed:", err));
+    notify(req: TylixRequest, user: { id: number; email: string }, title: string, message: string, event: ActivityEvent) {
+        sendSecurityNotice(user, { title, message, event }, this.mailConfig, visitorLocale(req)).catch((err: unknown) => console.error("Security email failed:", err));
     }
 
     async register(req: TylixRequest, res: TylixResponse) {
@@ -298,7 +299,7 @@ export class AuthController {
             return res.status(500).json({ error: "Failed to create user." });
         }
 
-        await this.sendVerification(user);
+        await this.sendVerification(req, user);
         await this.activity.record(req, "account.registered", { userId: user.id });
 
         return res.status(201).json({
@@ -307,12 +308,12 @@ export class AuthController {
         });
     }
 
-    async sendVerification(user: { id: number; email: string }) {
+    async sendVerification(req: TylixRequest, user: { id: number; email: string }) {
         const token = await this.auth.tokens.sign(
             { uid: user.id, eh: await emailFingerprint(user.email) },
             { type: "email-verify", expiresIn: EMAIL_VERIFY_TTL },
         );
-        await sendVerificationEmail(user, token, this.mailConfig);
+        await sendVerificationEmail(user, token, this.mailConfig, visitorLocale(req));
     }
 
     async login(req: TylixRequest, res: TylixResponse) {
@@ -456,7 +457,7 @@ export class AuthController {
         const user = await User.findByEmail(email);
         if (user && emailLimit.allowed && !User.isEmailVerified(user)) {
             // Not awaited, for the same reason as in forgotPassword.
-            this.sendVerification(user).catch((err: unknown) => console.error("Verification email failed:", err));
+            this.sendVerification(req, user).catch((err: unknown) => console.error("Verification email failed:", err));
         }
         return res.json({ ok: true, message: "If that email needs verifying, a new link has been sent." });
     }
@@ -481,7 +482,7 @@ export class AuthController {
             // Not awaited: waiting for the database and mail server only when
             // the address exists would let response time reveal who is registered.
             PasswordReset.issue(user.email)
-                .then(({ rawToken }) => sendPasswordResetEmail(user, rawToken, this.mailConfig))
+                .then(({ rawToken }) => sendPasswordResetEmail(user, rawToken, this.mailConfig, visitorLocale(req)))
                 .catch((err: unknown) => console.error("Password reset email failed:", err));
         }
 
@@ -529,7 +530,7 @@ export class AuthController {
         for (const passkey of await Passkey.forUser(user.id)) await Passkey.delete(passkey.id);
         applyCookies(res, this.auth.clearCookies(req));
         const event = await this.activity.record(req, "password.reset", { userId: user.id });
-        this.notify(user, "Your password was changed", "The password of your account was reset with a link sent to this address. Every device was signed out.", event);
+        this.notify(req, user, "Your password was changed", "The password of your account was reset with a link sent to this address. Every device was signed out.", event);
 
         return res.json({ ok: true, message: "Password updated. Please log in again." });
     }
@@ -558,7 +559,7 @@ export class AuthController {
         await User.updatePassword(user.id, req.body.password as string);
         await this.auth.revokeAllSessions(user.id, { exceptSessionId: currentUser(req).sid });
         const event = await this.activity.record(req, "password.changed", { userId: user.id });
-        this.notify(user, "Your password was changed", "The password of your account was changed. Other devices were signed out.", event);
+        this.notify(req, user, "Your password was changed", "The password of your account was changed. Other devices were signed out.", event);
         return res.json({ ok: true, message: "Password changed. You have been signed out on other devices." });
     }
 
@@ -582,7 +583,7 @@ export class AuthController {
             // Not awaited, for the same reason as in forgotPassword.
             this.magicLinks
                 .issue(user, { returnTo: typeof req.body.returnTo === "string" ? req.body.returnTo : "/dashboard" })
-                .then((token) => sendMagicLinkEmail(user, token, this.mailConfig))
+                .then((token) => sendMagicLinkEmail(user, token, this.mailConfig, visitorLocale(req)))
                 .catch((err: unknown) => console.error("Sign-in link email failed:", err));
         }
         return res.json({ ok: true, message: "If that email is registered, a sign-in link has been sent." });
@@ -697,7 +698,7 @@ export class AuthController {
         const name = String(req.body.name ?? "").trim().slice(0, 100) || "Passkey";
         const passkey = await Passkey.add(user.id, credential, name);
         const event = await this.activity.record(req, "passkey.added", { userId: user.id });
-        this.notify(user, "A passkey was added to your account", "Your account can now be opened with a new passkey.", event);
+        this.notify(req, user, "A passkey was added to your account", "Your account can now be opened with a new passkey.", event);
         return res.status(201).json({ passkey: Passkey.toSafeObject(passkey) });
     }
 

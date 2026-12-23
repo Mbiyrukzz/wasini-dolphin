@@ -20,6 +20,8 @@ state
   email: ""
   phone: ""
   left: null
+  closed: false
+  resident: false
   notes: ""
   errors: {}
   error: ""
@@ -34,10 +36,17 @@ computed
   total() {
     const p = this.selected
     const kids = Number(this.children) or 0
-    if not p or not p.priceAdult or (kids > 0 and p.priceChild is null) {
+    if not p {
       return null
     }
-    return p.priceAdult * (Number(this.adults) or 0) + (p.priceChild ?? 0) * kids
+    // The server works it out again; this is only to show it.
+    const local = this.resident and p.priceAdultResident
+    const adult = local ? p.priceAdultResident : p.priceAdult
+    const child = local ? p.priceChildResident : p.priceChild
+    if not adult or (kids > 0 and not child) {
+      return null
+    }
+    return adult * (Number(this.adults) or 0) + (child ?? 0) * kids
   }
 
 action
@@ -46,6 +55,10 @@ action
       return t("Not chosen yet")
     }
     return new Date(value + "T12:00:00Z").toLocaleDateString(getLocale() is "sw" ? "sw-KE" : "en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  }
+
+  setResident(value) {
+    this.resident = value
   }
 
   fields() {
@@ -58,6 +71,7 @@ action
       phone: this.phone,
       notes: this.notes,
       locale: getLocale(),
+      resident: this.resident and not not this.selected?.priceAdultResident,
       ...(Auth.user ? {} : { name: this.name, email: this.email })
     }
   }
@@ -91,6 +105,7 @@ action
   async checkSeats() {
     // A hint while choosing; the server decides when the form is sent.
     this.left = null
+    this.closed = false
     if not this.trip or not this.date {
       return null
     }
@@ -98,6 +113,7 @@ action
     const result = await useApi(`/api/public/availability?date=${this.date}&package=${this.trip}`)
     if result.ok and asked is this.trip + this.date {
       this.left = result.data.left
+      this.closed = result.data.closed is true
     }
   }
 
@@ -190,6 +206,8 @@ template
           <input id="b-date" type="date" class="tx-input" bind:value="{{ date }}" onchange="{{ checkSeats() }}" min="{{ catalogue.data?.firstDay ?? '' }}" max="{{ catalogue.data?.lastDay ?? '' }}" aria-invalid="{{ errors.date ? 'true' : 'false' }}" />
 {{#if errors.date}}
           <p class="wd-error" role="alert">{{ errors.date?.[0] }}</p>
+{{#else if closed}}
+          <p class="wd-error" role="status">{{ t("We have no trips that day. Choose another date.") }}</p>
 {{#else if left is 0}}
           <p class="wd-error" role="status">{{ t("The boat is full that day. Choose another date.") }}</p>
 {{#else if left is not null}}
@@ -213,6 +231,9 @@ template
 {{/if}}
         </div>
 
+{{#if selected?.priceAdultResident}}
+        <label class="sm:col-span-2 flex items-center gap-3"><input id="b-resident" type="checkbox" class="tx-check" checked="{{ resident }}" onchange="{{ setResident(event.target.checked) }}" /> {{ t("We all live in Kenya (resident price)") }}</label>
+{{/if}}
 {{#if not Auth.user}}
         <div class="wd-field">
           <label for="b-name" class="tx-label">{{ t("Your name") }}</label>

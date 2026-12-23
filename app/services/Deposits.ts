@@ -1,9 +1,11 @@
+import { randomBytes } from 'node:crypto'
 import { sendBookingMail } from '../mail/BookingMail.js'
 import { Booking, type BookingAttributes } from '../models/Booking.js'
 import { Payment, type PaymentAttributes } from '../models/Payment.js'
 import { getSite } from './Catalogue.js'
 import { askForPayment, checkPayment, mpesaPhone } from './Mpesa.js'
-import { depositFor, paymentsFor, present, sign } from './Trips.js'
+import { checkCard, openCardPage } from './Paystack.js'
+import { depositFor, guestOf, paymentsFor, present, sign, tripUrl } from './Trips.js'
 
 // The prompt on the phone lasts about a minute; the callback usually beats it.
 const ASK_AFTER_MS = 25_000
@@ -36,29 +38,70 @@ async function settle(payment: PaymentAttributes, outcome: 'paid' | 'failed', re
   void sendBookingMail('office-paid', booking, { amount: payment.amount, receipt })
 }
 
-/** Asks M-Pesa about a prompt whose callback is late. */
+/** Asks M-Pesa or Paystack about a payment we haven't heard about. */
 export async function refreshPayment(booking: BookingAttributes): Promise<PaymentAttributes | undefined> {
   const last = async () => (await paymentsFor([booking.id])).get(booking.id)?.at(-1)
   const payment = await last()
-  if (!payment || payment.status !== 'pending' || !payment.checkout_id || age(payment) < ASK_AFTER_MS) return payment
-  const { outcome, detail } = await checkPayment(payment.checkout_id)
-  if (outcome) await settle(payment, outcome, null, detail)
+  if (!payment || payment.status !== 'pending' || !payment.checkout_id) return payment
+  if (payment.method === 'card') await settleCard(payment)
+  else {
+    if (age(payment) < ASK_AFTER_MS) return payment
+    const { outcome, detail } = await checkPayment(payment.checkout_id)
+    if (outcome) await settle(payment, outcome, null, detail)
+  }
   return last()
+}
+
+async function settleCard(payment: PaymentAttributes) {
+  const { outcome, detail } = await checkCard(payment.checkout_id!, payment.amount)
+  if (outcome) await settle(payment, outcome, outcome === 'paid' ? payment.checkout_id : null, detail)
+}
+
+/** Starts a card payment. Resolves to the page to send the guest to. */
+export async function payDepositByCard(booking: BookingAttributes): Promise<{ status: number; error?: string; url?: string }> {
+  const site = await getSite()
+  await refreshPayment(booking)
+  const view = present(booking, site, (await paymentsFor([booking.id])).get(booking.id))
+  const guest = await guestOf(booking)
+  if (!view.pay_with.includes('card') || !guest) return { status: 409, error: 'There is no deposit to pay for this trip right now.' }
+  if (view.payment === 'pending' && view.payment_method === 'mpesa') return { status: 409, error: 'We already sent a request. Check your phone, or try again in a few minutes.' }
+
+  const amount = depositFor(booking, site)
+  const reference = `${booking.reference}-${randomBytes(8).toString('hex')}`
+  const payment = (await Payment.create({ booking_id: booking.id, amount, method: 'card', checkout_id: reference, status: 'pending', asked_at: String(Date.now()) })) as unknown as PaymentAttributes
+  try {
+    return { status: 202, url: await openCardPage({ email: guest.email, amount, reference, returnUrl: tripUrl(booking) }) }
+  } catch (err) {
+    console.error(`Card payment for ${booking.reference} failed:`, err)
+    await Payment.updateWhere({ id: payment.id, status: 'pending' }, { status: 'failed', detail: String((err as Error).message).slice(0, 250) })
+    return { status: 502, error: 'Card payments are not working right now. Try again in a moment.' }
+  }
+}
+
+/**
+ * Paystack's notification only names a payment; whether it was paid is
+ * always asked from Paystack itself, so a forged one achieves nothing.
+ */
+export async function recordCardNotice(body: unknown): Promise<void> {
+  const reference = (body as { data?: { reference?: unknown } } | null)?.data?.reference
+  if (typeof reference !== 'string' || !/^WD1-[A-Z2-9]{6}-[0-9a-f]{16}$/.test(reference)) return
+  const payment = (await Payment.where('checkout_id', reference).first()) as unknown as PaymentAttributes | null
+  if (payment && payment.status !== 'paid') await settleCard(payment)
 }
 
 export async function payDeposit(booking: BookingAttributes, phoneInput: unknown): Promise<{ status: number; error?: string }> {
   const site = await getSite()
   const before = await refreshPayment(booking)
   const view = present(booking, site, (await paymentsFor([booking.id])).get(booking.id))
-  if (!view.can_pay) return { status: 409, error: 'There is no deposit to pay for this trip right now.' }
-  if (before?.status === 'pending' && age(before) < GIVE_UP_AFTER_MS) return { status: 409, error: 'We already sent a request. Check your phone, or try again in a few minutes.' }
+  if (!view.pay_with.includes('mpesa')) return { status: 409, error: 'There is no deposit to pay for this trip right now.' }
+  if (before?.status === 'pending' && before.method === 'mpesa' && age(before) < GIVE_UP_AFTER_MS) return { status: 409, error: 'We already sent a request. Check your phone, or try again in a few minutes.' }
   const phone = mpesaPhone(phoneInput)
   if (!phone) return { status: 422, error: 'Enter a Safaricom number, like 0712 345 678.' }
 
   const amount = depositFor(booking, site)
-  const payment = (await Payment.create({ booking_id: booking.id, amount, phone, status: 'pending', asked_at: String(Date.now()) })) as unknown as PaymentAttributes
+  const payment = (await Payment.create({ booking_id: booking.id, amount, method: 'mpesa', phone, status: 'pending', asked_at: String(Date.now()) })) as unknown as PaymentAttributes
   // Two clicks at once: only the first one goes on to M-Pesa.
-  const rival = (await paymentsFor([booking.id])).get(booking.id)?.find((p) => p.id < payment.id && p.status === 'pending' && age(p) < GIVE_UP_AFTER_MS)
+  const rival = (await paymentsFor([booking.id])).get(booking.id)?.find((p) => p.id < payment.id && p.method === 'mpesa' && p.status === 'pending' && age(p) < GIVE_UP_AFTER_MS)
   if (rival) {
     await Payment.delete(payment.id)
     return { status: 409, error: 'We already sent a request. Check your phone, or try again in a few minutes.' }

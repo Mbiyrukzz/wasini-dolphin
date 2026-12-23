@@ -1,4 +1,4 @@
-import { validate, required, nullable, isArray, isBoolean, isEmail, isInteger, isString, matches, max, maxLength, min, withMessage } from '@tylix/shared/validation'
+import { validate, required, nullable, isArray, isBoolean, isEmail, isInteger, isNumber, isString, matches, max, maxLength, min, withMessage } from '@tylix/shared/validation'
 import type { Review, Site } from '../data/site.js'
 import type { TripEdit } from '../services/Catalogue.js'
 
@@ -7,6 +7,8 @@ type Outcome<T> = { value: T; errors?: undefined } | { value?: undefined; errors
 
 const text = (label: string, length: number) => [withMessage(required, `Enter the ${label}.`), isString, maxLength(length, `Keep the ${label} under ${length} characters.`)]
 const price = [nullable, withMessage(isInteger, 'Enter the price in whole shillings, or leave it empty.'), min(1, 'Enter a price above 0, or leave it empty.'), max(10_000_000, 'That price is too high.')]
+const list = [nullable, isString, maxLength(1000, 'Keep this under 1,000 characters.')]
+const rate = [nullable, withMessage(isNumber, 'Enter a number.'), min(0, 'Enter a number above 0, or leave it empty.'), max(10_000, 'That rate is too high.')]
 const phone = [nullable, isString, matches(/^\+\d[\d\s()-]{7,20}$/, 'Start with the country code, like +254 712 345 678.')]
 // https only: these become links on the public site.
 const link = [nullable, isString, matches(/^https:\/\/[^\s"'<>]+$/, 'Paste the full link, starting with https://'), maxLength(500)]
@@ -20,17 +22,22 @@ export function validateTrip(data: unknown): Outcome<TripEdit> {
   const result = validate(body, {
     name: text('name', 80), summary: text('short text', 200), description: text('description', 1500),
     nameSw: text('Swahili name', 80), summarySw: text('Swahili short text', 200), descriptionSw: text('Swahili description', 1500),
-    priceAdult: price, priceChild: price, hidden: [nullable, isBoolean],
+    priceAdult: price, priceChild: price, priceAdultResident: price, priceChildResident: price,
+    includes: list, excludes: list, includesSw: list, excludesSw: list, hidden: [nullable, isBoolean],
   })
   const errors = { ...(result.errors as Errors) }
   if (body.priceChild != null && body.priceAdult == null && !errors.priceAdult) errors.priceAdult = ['Enter the adult price too.']
+  if (body.priceChildResident != null && body.priceAdultResident == null && !errors.priceAdultResident) errors.priceAdultResident = ['Enter the adult price too.']
+  if (body.priceAdultResident != null && body.priceAdult == null && !errors.priceAdult) errors.priceAdult = ['Enter the normal price too.']
+  for (const k of ['includes', 'excludes']) if ((body[k] == null) !== (body[`${k}Sw`] == null)) errors[body[k] == null ? k : `${k}Sw`] ??= ['Fill this in for both languages.']
   if (Object.keys(errors).length) return { errors }
-  const s = (k: string) => String(body[k])
+  const s = (k: string) => String(body[k] ?? '')
   const n = (k: string) => (body[k] == null ? null : Number(body[k]))
   return {
     value: {
       name: s('name'), summary: s('summary'), description: s('description'), nameSw: s('nameSw'), summarySw: s('summarySw'), descriptionSw: s('descriptionSw'),
-      priceAdult: n('priceAdult'), priceChild: n('priceChild'), hidden: body.hidden === true,
+      priceAdult: n('priceAdult'), priceChild: n('priceChild'), priceAdultResident: n('priceAdultResident'), priceChildResident: n('priceChildResident'),
+      includes: s('includes'), excludes: s('excludes'), includesSw: s('includesSw'), excludesSw: s('excludesSw'), hidden: body.hidden === true,
     },
   }
 }
@@ -42,7 +49,7 @@ export function validateSite(data: unknown): Outcome<Omit<Site, 'name'>> {
     instagram: link, facebook: link, googleReviews: link, tripadvisor: link,
     seats: [nullable, withMessage(isInteger, 'Enter a whole number.'), min(1, 'Enter at least 1, or leave it empty.'), max(500, 'That is too many seats.')],
     depositPercent: [nullable, withMessage(isInteger, 'Enter a whole number.'), min(0, 'Enter 0 to 100.'), max(100, 'Enter 0 to 100.')],
-    reviews: [nullable, isArray],
+    usdRate: rate, eurRate: rate, reviews: [nullable, isArray],
   })
   const errors = { ...(result.errors as Errors) }
   const reviews: Review[] = []
@@ -60,7 +67,8 @@ export function validateSite(data: unknown): Outcome<Omit<Site, 'name'>> {
   return {
     value: {
       phone: s('phone'), whatsapp: s('whatsapp'), email: s('email'), instagram: s('instagram'), facebook: s('facebook'), googleReviews: s('googleReviews'), tripadvisor: s('tripadvisor'),
-      seats: body.seats == null ? null : Number(body.seats), depositPercent: Number(body.depositPercent ?? 0), reviews,
+      seats: body.seats == null ? null : Number(body.seats), depositPercent: Number(body.depositPercent ?? 0),
+      usdRate: Number(body.usdRate ?? 0), eurRate: Number(body.eurRate ?? 0), reviews,
     },
   }
 }

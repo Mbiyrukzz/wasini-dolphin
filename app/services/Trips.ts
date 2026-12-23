@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
 import { packages } from '../data/packages.js'
 import type { Site } from '../data/site.js'
 import { Booking, type BookingAttributes } from '../models/Booking.js'
@@ -6,6 +6,16 @@ import { Payment, type PaymentAttributes } from '../models/Payment.js'
 import { User } from '../models/User.js'
 import { coastDay } from '../validators/BookingValidator.js'
 import { mpesaReady } from './Mpesa.js'
+import { cardsReady } from './Paystack.js'
+
+// No look-alike characters: references get read out over the phone.
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+export function newReference(): string {
+  let code = ''
+  for (let i = 0; i < 6; i++) code += ALPHABET[randomInt(ALPHABET.length)]
+  return `WD1-${code}`
+}
 
 /** A keyed hash of `text`: only this server can make it. */
 export function sign(text: string): string {
@@ -77,10 +87,13 @@ export async function paymentsFor(ids: number[]): Promise<Map<number, PaymentAtt
 
 /** A booking as its own guest may see it. */
 export function present(b: BookingAttributes, site: Site, payments: PaymentAttributes[] = []) {
-  const { user_id, reminded, guest_name, guest_email, package_name_sw, ...rest } = b
+  const { user_id, reminded, thanked, source, guest_name, guest_email, package_name_sw, ...rest } = b
   const paid = payments.filter((p) => p.status === 'paid')
   const deposit = depositFor(b, site)
   const open = b.trip_date >= coastDay(1)
+  const payable = b.status === 'confirmed' && b.trip_date >= coastDay() && deposit > 0 && paid.length === 0
+  // A card receipt goes to an email address, so cards need one.
+  const payWith = payable ? [...(mpesaReady() ? ['mpesa'] : []), ...(cardsReady() && (guest_email || user_id) ? ['card'] : [])] : []
   return {
     ...rest,
     package_name: tripName(b),
@@ -89,7 +102,9 @@ export function present(b: BookingAttributes, site: Site, payments: PaymentAttri
     deposit,
     paid: paid.reduce((n, p) => n + p.amount, 0),
     receipt: paid[0]?.receipt ?? null,
-    can_pay: b.status === 'confirmed' && b.trip_date >= coastDay() && deposit > 0 && paid.length === 0 && mpesaReady(),
+    pay_with: payWith,
+    can_pay: payWith.length > 0,
     payment: payments.at(-1)?.status ?? null,
+    payment_method: payments.at(-1)?.method ?? null,
   }
 }

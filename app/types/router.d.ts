@@ -19,6 +19,12 @@ interface TylixPages {
   "privacy": { path: "/privacy"; params: {}; search: {} }
   /** app/pages/reset-password.tyx */
   "reset-password": { path: "/reset-password"; params: {}; search: {} }
+  /** app/pages/staff/dates.tyx */
+  "staff.dates": { path: "/staff/dates"; params: {}; search: {} }
+  /** app/pages/staff/day.tyx */
+  "staff.day": { path: "/staff/day"; params: {}; search: {} }
+  /** app/pages/staff/new.tyx */
+  "staff.new": { path: "/staff/new"; params: {}; search: {} }
   /** app/pages/staff/settings.tyx */
   "staff.settings": { path: "/staff/settings"; params: {}; search: {} }
   /** app/pages/staff.tyx */

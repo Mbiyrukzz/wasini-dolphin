@@ -1,0 +1,30 @@
+<!-- Email layout: tables and inline styles, so it renders the same in
+     Gmail, Outlook and Apple Mail. The first link is the action link. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef6fb;padding:32px 16px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #d3e3ee;border-radius:14px;">
+        <tr>
+          <td style="padding:28px 32px 0;font-size:16px;font-weight:700;color:#022e6c;">Wasini Dolphin One</td>
+        </tr>
+        <tr>
+          <td style="padding:24px 32px 8px;">
+            <h1 style="margin:0 0 8px;font-size:22px;line-height:28px;color:#022e6c;">{{ heading }}</h1>
+            <p style="margin:0 0 24px;font-size:14px;line-height:22px;color:#3b5478;">{{ intro }}</p>
+            {{#each rows}}
+            <p style="margin:0 0 6px;font-size:12px;line-height:18px;color:#4a6486;">{{ label }}: <span style="color:#022e6c;">{{ value }}</span></p>
+            {{/each}}
+            <a href="{{ link }}" style="display:inline-block;margin-top:12px;padding:11px 20px;background:#0b5cb8;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;border-radius:9px;">{{ button }}</a>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:24px 32px 28px;">
+            <p style="margin:0 0 6px;font-size:12px;line-height:18px;color:#4a6486;">{{ paste }}</p>
+            <p style="margin:0;font-size:12px;line-height:18px;word-break:break-all;"><a href="{{ link }}" style="color:#0b5cb8;">{{ link }}</a></p>
+            <p style="margin:18px 0 0;font-size:12px;line-height:18px;color:#4a6486;">{{ end }}</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

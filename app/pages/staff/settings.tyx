@@ -1,5 +1,7 @@
 page StaffSettings
 
+import StaffNav from "../components/StaffNav"
+
 title "Prices and settings | Wasini Dolphin One"
 
 needs
@@ -21,9 +23,24 @@ state
     { key: "name", label: "Name", rows: 1 },
     { key: "summary", label: "Short text, on the cards", rows: 2 },
     { key: "description", label: "Description", rows: 5 },
+    { key: "includes", label: "What the price includes, one per line", rows: 4 },
+    { key: "excludes", label: "What it does not include, one per line", rows: 3 },
     { key: "nameSw", label: "Name in Swahili", rows: 1 },
     { key: "summarySw", label: "Short text in Swahili", rows: 2 },
-    { key: "descriptionSw", label: "Description in Swahili", rows: 5 }
+    { key: "descriptionSw", label: "Description in Swahili", rows: 5 },
+    { key: "includesSw", label: "What the price includes, in Swahili", rows: 4 },
+    { key: "excludesSw", label: "What it does not include, in Swahili", rows: 3 }
+  ]
+  priceFields: [
+    { key: "priceAdult", label: "Price per adult, in KES" },
+    { key: "priceChild", label: "Price per child, in KES" },
+    { key: "priceAdultResident", label: "Resident price per adult (optional)" },
+    { key: "priceChildResident", label: "Resident price per child (optional)" }
+  ]
+  photo: null
+  rateFields: [
+    { key: "usdRate", label: "Shillings for 1 US dollar" },
+    { key: "eurRate", label: "Shillings for 1 euro" }
   ]
   siteFields: [
     { key: "whatsapp", label: "WhatsApp number", hint: "+254 712 345 678" },
@@ -48,12 +65,16 @@ action
 
   openTrip(p) {
     this.openSlug = p.slug
+    this.photo = { data: "", alt: "", altSw: "" }
     this.errors = {}
     this.message = ""
     this.draft = {
       name: p.name, summary: p.summary, description: p.description,
       nameSw: p.sw.name, summarySw: p.sw.summary, descriptionSw: p.sw.description,
-      priceAdult: p.priceAdult ?? "", priceChild: p.priceChild ?? "", hidden: p.hidden
+      includes: (p.includes ?? []).join("\n"), excludes: (p.excludes ?? []).join("\n"),
+      includesSw: (p.sw.includes ?? []).join("\n"), excludesSw: (p.sw.excludes ?? []).join("\n"),
+      priceAdult: p.priceAdult ?? "", priceChild: p.priceChild ?? "",
+      priceAdultResident: p.priceAdultResident ?? "", priceChildResident: p.priceChildResident ?? "", hidden: p.hidden
     }
   }
 
@@ -87,13 +108,55 @@ action
     this.message = result.status is 422 ? "Not saved. Check the marked fields." : (result.error ?? "Not saved. Check your connection and try again.")
   }
 
+  setPhoto(key, value) {
+    this.photo = { ...this.photo, [key]: value }
+  }
+
+  async choosePhoto(file) {
+    // Made smaller here: phone photos are huge, and this also drops the
+    // place where the photo was taken.
+    this.message = ""
+    if not file {
+      return null
+    }
+    try {
+      const picture = await createImageBitmap(file)
+      const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height))
+      const canvas = document.createElement("canvas")
+      canvas.width = Math.round(picture.width * scale)
+      canvas.height = Math.round(picture.height * scale)
+      canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height)
+      this.setPhoto("data", canvas.toDataURL("image/jpeg", 0.82))
+    } catch (err) {
+      this.message = "This browser can't open that file. Choose a JPEG or PNG photo."
+    }
+  }
+
+  async sendPhoto(method) {
+    if this.saving {
+      return null
+    }
+    this.saving = true
+    this.errors = {}
+    const url = `/api/staff/settings/trips/${this.openSlug}/photo`
+    const result = method is "DELETE" ? await useApi(url, { method: "DELETE" }) : await useApi(url, { method: "POST", body: this.photo })
+    if result.ok {
+      this.trips = this.trips.map(p => p.slug is result.data.slug ? result.data : p)
+      this.photo = { data: "", alt: "", altSw: "" }
+      this.message = "Photo saved."
+    } else {
+      this.failed(result)
+    }
+    this.saving = false
+  }
+
   async saveTrip() {
     if this.saving {
       return null
     }
     this.saving = true
     this.errors = {}
-    const body = { ...this.draft, priceAdult: this.whole(this.draft.priceAdult), priceChild: this.whole(this.draft.priceChild) }
+    const body = { ...this.draft, priceAdult: this.whole(this.draft.priceAdult), priceChild: this.whole(this.draft.priceChild), priceAdultResident: this.whole(this.draft.priceAdultResident), priceChildResident: this.whole(this.draft.priceChildResident) }
     const result = await useApi(`/api/staff/settings/trips/${this.openSlug}`, { method: "PUT", body: body })
     if result.ok {
       this.trips = this.trips.map(p => p.slug is result.data.slug ? result.data : p)
@@ -111,7 +174,7 @@ action
     }
     this.saving = true
     this.errors = {}
-    const body = { ...this.site, seats: this.whole(this.site.seats), depositPercent: this.whole(this.site.depositPercent) }
+    const body = { ...this.site, seats: this.whole(this.site.seats), depositPercent: this.whole(this.site.depositPercent), usdRate: this.whole(this.site.usdRate), eurRate: this.whole(this.site.eurRate) }
     const result = await useApi("/api/staff/settings/site", { method: "PUT", body: body })
     if result.ok {
       this.site = { ...result.data, seats: result.data.seats ?? "" }
@@ -144,10 +207,8 @@ onMount
 template
 {{#if ready}}
   <div class="wd-wrap py-12 md:py-16" data-staff>
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <h1 class="wd-h2">Prices and settings</h1>
-      <a href="/staff" class="tx-btn tx-btn-outline">Back to bookings</a>
-    </div>
+    <StaffNav current="settings" />
+    <h1 class="wd-h2">Prices and settings</h1>
 {{#if denied}}
     <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
 {{/if}}
@@ -170,21 +231,44 @@ template
 {{/if}}
         </div>
 {{#if openSlug is p.slug and draft}}
-        <form onsubmit.prevent="{{ saveTrip() }}" novalidate class="grid sm:grid-cols-2 gap-4 mt-5">
-          <div class="wd-field">
-            <label for="t-adult" class="tx-label">Price per adult, in KES</label>
-            <input id="t-adult" type="number" min="1" class="tx-input" value="{{ draft.priceAdult }}" oninput="{{ setDraft('priceAdult', event.target.value) }}" />
-{{#if errors.priceAdult}}
-            <p class="wd-error" role="alert">{{ errors.priceAdult?.[0] }}</p>
+        <section class="grid sm:grid-cols-2 gap-4 mt-5 mb-8" aria-label="Photo of this trip">
+          <img src="{{ photo.data ? photo.data : p.image }}" alt="{{ photo.data ? 'The photo you chose' : p.imageAlt }}" class="w-full rounded-xl object-cover" style="aspect-ratio:16/10" />
+          <div class="grid gap-3 content-start">
+            <div class="wd-field">
+              <label for="ph-file" class="tx-label">New photo</label>
+              <input id="ph-file" type="file" accept="image/jpeg,image/png,image/webp" class="tx-input" onchange="{{ choosePhoto(event.target.files?.[0]) }}" />
+{{#if errors.data}}
+              <p class="wd-error" role="alert">{{ errors.data?.[0] }}</p>
+{{/if}}
+            </div>
+{{#if photo.data}}
+            <div class="wd-field">
+              <label for="ph-alt" class="tx-label">What it shows, for guests who can’t see it</label>
+              <input id="ph-alt" type="text" class="tx-input" value="{{ photo.alt }}" oninput="{{ setPhoto('alt', event.target.value) }}" />
+{{#if errors.alt}}
+              <p class="wd-error" role="alert">{{ errors.alt?.[0] }}</p>
+{{/if}}
+            </div>
+            <div class="wd-field">
+              <label for="ph-altsw" class="tx-label">The same in Swahili (optional)</label>
+              <input id="ph-altsw" type="text" class="tx-input" value="{{ photo.altSw }}" oninput="{{ setPhoto('altSw', event.target.value) }}" />
+            </div>
+            <div><button type="button" disabled="{{ saving }}" class="tx-btn tx-btn-primary" onclick="{{ sendPhoto('POST') }}">{{ saving ? "Saving…" : "Save photo" }}</button></div>
+{{#else if p.ownPhoto}}
+            <div><button type="button" disabled="{{ saving }}" class="tx-btn tx-btn-ghost" onclick="{{ sendPhoto('DELETE') }}">Go back to the original picture</button></div>
 {{/if}}
           </div>
+        </section>
+        <form onsubmit.prevent="{{ saveTrip() }}" novalidate class="grid sm:grid-cols-2 gap-4" data-form="trip">
+{{#each f in priceFields}}
           <div class="wd-field">
-            <label for="t-child" class="tx-label">Price per child, in KES</label>
-            <input id="t-child" type="number" min="1" class="tx-input" value="{{ draft.priceChild }}" oninput="{{ setDraft('priceChild', event.target.value) }}" />
-{{#if errors.priceChild}}
-            <p class="wd-error" role="alert">{{ errors.priceChild?.[0] }}</p>
+            <label for="{{ 't-' + f.key }}" class="tx-label">{{ f.label }}</label>
+            <input id="{{ 't-' + f.key }}" type="number" min="1" class="tx-input" value="{{ draft[f.key] }}" oninput="{{ setDraft(f.key, event.target.value) }}" />
+{{#if errors[f.key]}}
+            <p class="wd-error" role="alert">{{ errors[f.key]?.[0] }}</p>
 {{/if}}
           </div>
+{{/each}}
 {{#each f in tripFields}}
           <div class="wd-field sm:col-span-2">
             <label for="{{ 't-' + f.key }}" class="tx-label">{{ f.label }}</label>
@@ -219,11 +303,21 @@ template
       <div class="wd-field">
         <label for="f-deposit" class="tx-label">Deposit, in percent of the price</label>
         <input id="f-deposit" type="number" min="0" max="100" class="tx-input" value="{{ site.depositPercent }}" oninput="{{ setSite('depositPercent', event.target.value) }}" />
-        <p class="text-sm text-muted mt-1.5">{{ mpesa ? "Guests pay it by M-Pesa once you confirm. 0 turns it off." : "Does nothing until M-Pesa is set up in .env. 0 turns it off." }}</p>
+        <p class="text-sm text-muted mt-1.5">{{ mpesa ? "Guests pay it online once you confirm. 0 turns it off." : "Does nothing until M-Pesa or cards are set up in .env. 0 turns it off." }}</p>
 {{#if errors.depositPercent}}
         <p class="wd-error" role="alert">{{ errors.depositPercent?.[0] }}</p>
 {{/if}}
       </div>
+{{#each f in rateFields}}
+      <div class="wd-field">
+        <label for="{{ 'f-' + f.key }}" class="tx-label">{{ f.label }}</label>
+        <input id="{{ 'f-' + f.key }}" type="number" min="0" step="0.01" class="tx-input" value="{{ site[f.key] ? site[f.key] : '' }}" oninput="{{ setSite(f.key, event.target.value) }}" />
+        <p class="text-sm text-muted mt-1.5">Shows guests a rough price. Update it now and then.</p>
+{{#if errors[f.key]}}
+        <p class="wd-error" role="alert">{{ errors[f.key]?.[0] }}</p>
+{{/if}}
+      </div>
+{{/each}}
 {{#each f in siteFields}}
       <div class="wd-field">
         <label for="{{ 'f-' + f.key }}" class="tx-label">{{ f.label }}</label>
