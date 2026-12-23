@@ -6,6 +6,8 @@ database.test.sqlite
 database.test.sqlite-wal
 database.test.sqlite-shm
 .env
+.env.*
+!.env.example
 dist/
 storage/logs/*.log
 public/tailwind.css
