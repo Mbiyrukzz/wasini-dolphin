@@ -50,3 +50,4 @@ tylix make:observer Audit --model User                  # model lifecycle hooks
 tylix make:trait HasSlug                                # reusable model behaviour
 tylix make:channel chat                                 # live channel + demo page
 ```
+# wasini-dolphin
