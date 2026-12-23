@@ -12,6 +12,7 @@ import { randomBytes } from "node:crypto";
 import { createRateLimiter, getStore, renderStatusPage } from "@tylix/core";
 import type { TylixRequest, TylixResponse } from "@tylix/core";
 import { User } from "../models/User.js";
+import { isStaff } from "../services/StaffAccess.js";
 import { AuthSession } from "../models/AuthSession.js";
 import { PasswordReset } from "../models/PasswordReset.js";
 import { OAuthAccount } from "../models/OAuthAccount.js";
@@ -123,6 +124,13 @@ function normalizeEmail(value: unknown): string {
 
 function clientIp(req: TylixRequest): string {
     return (req as unknown as { ip?: string }).ip ?? "unknown";
+}
+
+// The verification link is opened from an inbox: answer with a page, not JSON.
+function redirectTo(res: TylixResponse, location: string) {
+    res.statusCode = 302;
+    res.setHeader("Location", location);
+    return res.end();
 }
 
 // What requireAuth puts on req.user for these routes.
@@ -410,27 +418,28 @@ export class AuthController {
         if (!user) {
             return res.status(404).json({ error: "User not found." });
         }
-        return res.json(User.toSafeObject(user));
+        // is_staff only decides which links show; the staff API checks for itself.
+        return res.json({ ...User.toSafeObject(user), is_staff: isStaff(user) });
     }
 
     async verifyEmail(req: TylixRequest, res: TylixResponse) {
         const token = req.query.token;
         if (!token || typeof token !== "string") {
-            return res.status(400).json({ error: "Missing verification token." });
+            return redirectTo(res, "/login?verified=0");
         }
 
         const { valid, payload } = await this.auth.tokens.verify(token, { type: "email-verify" });
         if (!valid) {
-            return res.status(400).json({ error: "Invalid or expired verification link." });
+            return redirectTo(res, "/login?verified=0");
         }
 
         const user = await User.find(payload!.uid as number);
         if (!user || payload!.eh !== (await emailFingerprint(user.email))) {
-            return res.status(400).json({ error: "Invalid or expired verification link." });
+            return redirectTo(res, "/login?verified=0");
         }
 
         if (!User.isEmailVerified(user)) await User.markEmailVerified(user.id);
-        return res.json({ ok: true, message: "Email verified. You can now log in." });
+        return redirectTo(res, "/login?verified=1");
     }
 
     async resendVerification(req: TylixRequest, res: TylixResponse) {

@@ -13,7 +13,7 @@ props
   <div
     style="{{
       'position:fixed;top:0;left:0;height:3px;z-index:99999;pointer-events:none;' +
-      'background:linear-gradient(90deg,#3563ff,#6fe0ea);transition:width 0.2s ease, opacity 0.3s ease;' +
+      'background:linear-gradient(90deg,#0b5cb8,#d98e1f);transition:width 0.2s ease, opacity 0.3s ease;' +
       'width:' + loading.progress + '%;' +
       'opacity:' + (loading.visible ? 1 : 0)
     }}"

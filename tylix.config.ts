@@ -1,15 +1,18 @@
 import { defineConfig } from "@tylix/shared";
 
 export default defineConfig({
+  // Pages arrive with their content already in the HTML, for search engines
+  // and slow phones.
+  ssr: true,
   // Installable app and offline support (@tylix/pwa). Tylix serves the
   // manifest and the service worker; icons and offline.html are in public/.
   // Pages are never cached (they can hold a signed-in user's data): offline
   // visitors get public/offline.html. See the @tylix/pwa README for caching
   // rules, shortcuts and screenshots.
   pwa: {
-    name: "Wasini Dolphin",
-    shortName: "Wasini",
-    themeColor: "#0034CA",
+    name: "Wasini Dolphin One",
+    shortName: "Dolphin One",
+    themeColor: "#0b5cb8",
     backgroundColor: "#ffffff",
   },
   auth: {

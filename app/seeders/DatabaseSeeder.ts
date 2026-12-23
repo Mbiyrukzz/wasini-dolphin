@@ -1,4 +1,2 @@
-export async function seed() {
-  // e.g.:
-  // await Post.create({ title: 'First post', body: '...' })
-}
+// Trips live in app/data/packages.ts, so there is nothing to seed.
+export async function seed() {}

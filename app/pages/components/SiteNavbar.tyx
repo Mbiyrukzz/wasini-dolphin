@@ -1,117 +1,85 @@
 component SiteNavbar
 
-import { IconSun, IconMoon, IconMenu, IconX } from "tylix-icons"
-
-props
-  showPosts: boolean
+import { IconMenu, IconX } from "tylix-icons"
 
 uses
   Auth
-  Theme
 
 state
-  mobileMenuOpen: false
+  menuOpen: false
+  links: [
+    { label: "Trips", href: "/#trips" },
+    { label: "The boat", href: "/#boat" },
+    { label: "Your day", href: "/#day" }
+  ]
 
 computed
-  links() {
-    const items = []
-    if this.showPosts {
-      items.push({ label: "Posts", href: "/posts" })
-    }
-    if Auth.user {
-      items.push({ label: "Dashboard", href: "/dashboard" })
-    }
-    items.push({ label: "Docs", href: "https://tylix.dev/docs" })
-    items.push({ label: "GitHub", href: "https://github.com/tylixjs" })
-    return items
+  headerClass() {
+    // Floats over the photo on the home page, a plain bar elsewhere.
+    return window.location.pathname is "/" ? "wd-header wd-header-float" : "wd-header"
   }
 
 action
-  toggleMobileMenu() {
-    this.mobileMenuOpen = not this.mobileMenuOpen
+  toggleMenu() {
+    this.menuOpen = not this.menuOpen
   }
 
-  closeMobileMenu() {
-    this.mobileMenuOpen = false
-  }
-
-  isActive(href) {
-    const path = window.location.pathname
-    return path is href or (href is not "/" and path.startsWith(href + "/"))
-  }
-
-  linkClass(href) {
-    const base = "text-sm px-3.5 py-1.5 rounded-lg transition-colors "
-    if this.isActive(href) {
-      return base + "text-ink bg-raised font-medium tx-nav-link-active"
-    }
-    return base + "text-soft hover:text-ink hover:bg-raised "
+  closeMenu() {
+    this.menuOpen = false
   }
 
 template
-  <header class="tx-nav">
-    <nav class="max-w-6xl mx-auto h-16 px-6 flex items-center justify-between">
-      <div class="flex items-center gap-8">
-        <a href="/" class="flex items-center gap-2.5">
-          <img src="/logo-mark.svg" alt="" class="h-[22px] w-auto" />
-          <span class="text-[17px] font-bold tracking-tight">Tylix</span>
+  <header class="{{ headerClass }}">
+    <div class="wd-wrap relative">
+      <nav class="wd-bar" aria-label="Main">
+        <a href="/" class="wd-brand">
+          <img src="/images/logo.webp" alt="" width="57" height="56" />
+          <span>Wasini<br />Dolphin One</span>
         </a>
 
-        <div class="hidden md:flex items-center gap-1">
+        <div class="hidden md:flex items-center">
 {{#each link in links}}
-          <a href="{{ link.href }}" class="{{ linkClass(link.href) }}">{{ link.label }}</a>
+          <a href="{{ link.href }}" class="wd-navlink">{{ link.label }}</a>
 {{/each}}
         </div>
-      </div>
 
-      <div class="flex items-center gap-2">
-        <button
-          onclick="{{ Theme.toggle() }}"
-          aria-label="Toggle color theme"
-          class="tx-icon-btn"
-        >
-{{#if Theme.mode is "dark"}}
-          <IconSun class="w-[18px] h-[18px]" />
-{{#else}}
-          <IconMoon class="w-[18px] h-[18px]" />
-{{/if}}
-        </button>
-
+        <div class="flex items-center gap-1">
 {{#if Auth.user}}
-        <button onclick="{{ Auth.logout() }}" class="hidden sm:inline-flex text-sm px-3.5 py-1.5 rounded-lg border border-line text-soft hover:bg-raised transition-colors">Log out</button>
-{{#else}}
-        <a href="/login" class="hidden sm:inline-flex text-sm px-3.5 py-1.5 rounded-lg text-soft hover:bg-raised transition-colors">Log in</a>
-        <a href="/register" class="hidden sm:inline-flex text-sm px-4 py-1.5 rounded-lg bg-brand text-white font-semibold hover:bg-brand-hover transition-colors">Get started</a>
+{{#if Auth.user.is_staff}}
+          <a href="/staff" class="wd-navlink hidden sm:inline-flex">Bookings</a>
 {{/if}}
-
-        <button
-          onclick="{{ toggleMobileMenu() }}"
-          aria-label="Toggle menu"
-          aria-expanded="{{ mobileMenuOpen }}"
-          aria-controls="mobile-menu"
-          class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg text-muted hover:bg-raised transition-colors"
-        >
-{{#if mobileMenuOpen}}
-          <IconX class="w-[18px] h-[18px]" />
+          <a href="/dashboard" class="wd-navlink hidden sm:inline-flex">My trips</a>
+          <button type="button" onclick="{{ Auth.logout() }}" class="wd-navlink hidden sm:inline-flex">Log out</button>
 {{#else}}
-          <IconMenu class="w-[18px] h-[18px]" />
+          <a href="/login" class="wd-navlink hidden sm:inline-flex">Log in</a>
 {{/if}}
-        </button>
-      </div>
-    </nav>
+          <a href="/book" class="tx-btn tx-btn-primary wd-pill">Book a trip</a>
+          <button type="button" onclick="{{ toggleMenu() }}" aria-label="Menu" aria-expanded="{{ menuOpen }}" aria-controls="site-menu" class="md:hidden tx-icon-btn w-11 h-11">
+{{#if menuOpen}}
+            <IconX class="w-5 h-5" />
+{{#else}}
+            <IconMenu class="w-5 h-5" />
+{{/if}}
+          </button>
+        </div>
+      </nav>
 
-{{#if mobileMenuOpen}}
-    <div id="mobile-menu" class="md:hidden border-t border-line bg-canvas px-6 py-4 flex flex-col gap-1">
+{{#if menuOpen}}
+      <div id="site-menu" class="wd-menu md:hidden">
 {{#each link in links}}
-      <a href="{{ link.href }}" onclick="{{ closeMobileMenu() }}" class="text-sm text-soft hover:bg-raised rounded-lg px-3 py-2.5 transition-colors">{{ link.label }}</a>
+        <a href="{{ link.href }}" onclick="{{ closeMenu() }}" class="wd-navlink">{{ link.label }}</a>
 {{/each}}
-      <div class="h-px bg-line my-2"></div>
 {{#if Auth.user}}
-      <button onclick="{{ Auth.logout() }}" class="text-sm text-left text-soft hover:bg-raised rounded-lg px-3 py-2.5 transition-colors">Log out</button>
+{{#if Auth.user.is_staff}}
+        <a href="/staff" class="wd-navlink">Bookings</a>
+{{/if}}
+        <a href="/dashboard" class="wd-navlink">My trips</a>
+        <button type="button" onclick="{{ Auth.logout() }}" class="wd-navlink text-left">Log out</button>
 {{#else}}
-      <a href="/login" onclick="{{ closeMobileMenu() }}" class="text-sm text-soft hover:bg-raised rounded-lg px-3 py-2.5 transition-colors">Log in</a>
-      <a href="/register" onclick="{{ closeMobileMenu() }}" class="text-sm text-center font-semibold bg-brand text-white rounded-lg px-3 py-2.5 mt-1">Get started</a>
+        <a href="/login" class="wd-navlink">Log in</a>
+        <a href="/register" class="wd-navlink">Create an account</a>
+{{/if}}
+      </div>
 {{/if}}
     </div>
-{{/if}}
   </header>

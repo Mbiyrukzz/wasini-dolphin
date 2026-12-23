@@ -1,10 +1,9 @@
 page Login
 
 import { IconCheck } from "tylix-icons"
-import OAuthButtons from "./components/OAuthButtons"
 import PasskeyButton from "./components/PasskeyButton"
 
-title "Log in"
+title "Log in | Wasini Dolphin One"
 
 needs
   Auth
@@ -14,14 +13,30 @@ state
   password: ""
   remember: false
   error: ""
+  notice: ""
   submitting: false
   perks: [
-    "Manage your posts from one dashboard",
-    "Upload cover images for every post",
-    "Your session refreshes automatically"
+    "See every trip you have booked",
+    "Check whether we have confirmed it",
+    "Cancel online if your plans change"
   ]
 
+computed
+  registerHref() {
+    return "/register" + (/^\?next=/.test(window.location.search) ? window.location.search : "")
+  }
+
 action
+  nextPage() {
+    // Only paths on this site, so a link can't send people elsewhere.
+    const next = new URLSearchParams(window.location.search).get("next") ?? ""
+    if /^\/[A-Za-z0-9]/.test(next) {
+      return next
+    }
+    // Someone who was booking when they signed up goes back to it.
+    return localStorage.getItem("wd:booking") ? "/book" : "/dashboard"
+  }
+
   setField(field, value) {
     this[field] = value
   }
@@ -42,8 +57,11 @@ action
 
   messageFor(result) {
     switch result.status {
-      case 401, 403 {
+      case 401 {
         return "Invalid email or password."
+      }
+      case 403 {
+        return "Confirm your email first. Open the link we sent you, then log in."
       }
       case 422 {
         const errors = result.data?.errors
@@ -67,6 +85,13 @@ action
       return null
     }
 
+    // Password managers can fill the fields before the page is listening, so
+    // read what is really in them.
+    const emailBox: any = document.getElementById("email")
+    const passwordBox: any = document.getElementById("password")
+    this.email = emailBox?.value ?? this.email
+    this.password = passwordBox?.value ?? this.password
+
     this.error = this.validate()
     if this.error {
       return null
@@ -80,7 +105,7 @@ action
 
       if result.ok {
         succeeded = true
-        window.location.href = "/dashboard"
+        window.location.href = this.nextPage()
       } else {
         this.error = this.messageFor(result)
       }
@@ -95,8 +120,15 @@ action
 
 onMount
   {
+    const verified = new URLSearchParams(window.location.search).get("verified")
+    if verified is "1" {
+      this.notice = "Your email is confirmed. You can log in now."
+    }
+    if verified is "0" {
+      this.error = "That link has expired or was already replaced. Log in, or sign up again to get a new one."
+    }
     if Auth.user {
-      window.location.href = "/dashboard"
+      window.location.href = this.nextPage()
     }
   }
 
@@ -105,9 +137,8 @@ template
     <div class="tx-auth tx-glow">
 
       <div class="tx-auth-aside">
-        <p class="tx-eyebrow mb-5">Signed-in session</p>
         <h2 class="text-2xl font-semibold tracking-tight mb-3">Welcome back</h2>
-        <p class="text-sm text-muted mb-8 leading-relaxed">Log in to pick up where you left off.</p>
+        <p class="text-sm text-muted mb-8 leading-relaxed">Log in to see your trips.</p>
         <ul class="space-y-3">
 {{#each perk in perks}}
           <li class="flex items-start gap-2.5 text-sm text-soft">
@@ -121,15 +152,16 @@ template
       <div class="tx-auth-form">
         <div class="w-full max-w-sm">
           <h1 class="text-2xl font-semibold tracking-tight mb-1">Log in</h1>
-          <p class="text-sm text-muted mb-8">Continue to your dashboard.</p>
+          <p class="text-sm text-muted mb-8">See your trips or book a new one.</p>
 
+{{#if notice}}
+          <p role="status" class="tx-alert tx-alert-success">{{ notice }}</p>
+{{/if}}
 {{#if error}}
           <div role="alert" aria-live="polite" class="tx-alert tx-alert-error mb-6">
             <p class="text-sm">{{ error }}</p>
           </div>
 {{/if}}
-
-          <OAuthButtons returnTo="{{ '/dashboard' }}" />
 
           <label for="email" class="tx-label">Email</label>
           <input
@@ -179,10 +211,10 @@ template
             {{ submitting ? 'Logging in…' : 'Log in' }}
           </button>
 
-          <PasskeyButton returnTo="{{ '/dashboard' }}" />
+          <PasskeyButton returnTo="{{ nextPage() }}" />
 
           <p class="text-sm text-muted text-center mt-6">
-            Need an account? <a href="/register" class="tx-link">Sign up</a>
+            Need an account? <a href="{{ registerHref }}" class="tx-link">Sign up</a>
           </p>
         </div>
       </div>

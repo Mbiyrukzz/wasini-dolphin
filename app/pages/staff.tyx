@@ -1,0 +1,222 @@
+page StaffBookings
+
+title "Bookings | Wasini Dolphin One"
+
+needs
+  Auth
+
+state
+  ready: false
+  denied: false
+  today: ""
+  bookings: []
+  view: "waiting"
+  error: ""
+  openId: 0
+  mode: ""
+  price: ""
+  note: ""
+  formError: ""
+  saving: false
+  tabs: [
+    { id: "waiting", label: "To confirm", empty: "Nothing is waiting for an answer." },
+    { id: "coming", label: "Confirmed", empty: "No confirmed trips coming up." },
+    { id: "closed", label: "Past and closed", empty: "Nothing here yet." }
+  ]
+  labels: { requested: "To confirm", confirmed: "Confirmed", declined: "Declined", cancelled: "Cancelled" }
+  words: {
+    confirm: { title: "Confirm this trip", hint: "Where and when to meet", button: "Confirm and email the guest" },
+    decline: { title: "Decline this request", hint: "Why not, or another day you can offer", button: "Decline and email the guest" },
+    cancel: { title: "Cancel this confirmed trip", hint: "Why it is cancelled", button: "Cancel trip and email the guest" }
+  }
+
+computed
+  shown() {
+    return this.bookings.filter(b => this.group(b) is this.view)
+  }
+
+  emptyText() {
+    return this.tabs.find(t => t.id is this.view).empty
+  }
+
+action
+  group(b) {
+    if b.trip_date < this.today {
+      return "closed"
+    }
+    if b.status is "requested" {
+      return "waiting"
+    }
+    return b.status is "confirmed" ? "coming" : "closed"
+  }
+
+  count(id) {
+    return this.bookings.filter(b => this.group(b) is id).length
+  }
+
+  pick(id) {
+    this.view = id
+    this.close()
+  }
+
+  open(b, mode) {
+    this.openId = b.id
+    this.mode = mode
+    this.price = b.total_price ?? ""
+    this.note = ""
+    this.formError = ""
+  }
+
+  close() {
+    this.openId = 0
+    this.formError = ""
+  }
+
+  formatDay(value) {
+    return new Date(value + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  }
+
+  guests(b) {
+    const adults = `${b.adults} ${b.adults is 1 ? "adult" : "adults"}`
+    return b.children > 0 ? `${adults}, ${b.children} ${b.children is 1 ? "child" : "children"}` : adults
+  }
+
+  async load() {
+    const result = await useApi("/api/staff/bookings")
+    if result.ok {
+      this.today = result.data.today
+      this.bookings = result.data.bookings
+    } else if result.status is 403 {
+      this.denied = true
+    } else {
+      this.error = result.error ?? "We couldn't load the bookings. Reload the page to try again."
+    }
+  }
+
+  async save(b) {
+    if this.saving {
+      return null
+    }
+    const body: Record<string, unknown> = { note: this.note }
+    if this.mode is "confirm" {
+      if String(this.price ?? "").trim() is "" {
+        this.formError = "Enter the total price."
+        return null
+      }
+      body.total_price = Number(this.price)
+    }
+    this.saving = true
+    this.formError = ""
+    const result = await useApi(`/api/staff/bookings/${b.id}/${this.mode}`, { method: "POST", body: body })
+    if result.ok {
+      this.bookings = this.bookings.map(x => x.id is b.id ? result.data : x)
+      this.close()
+    } else if result.status is 422 {
+      const errors = result.data?.errors ?? {}
+      this.formError = errors[Object.keys(errors)[0]]?.[0] ?? "Check the form and try again."
+    } else {
+      this.formError = result.error ?? "That didn't save. Check your connection and try again."
+    }
+    this.saving = false
+  }
+
+onMount
+  async {
+    if not Auth.user {
+      window.location.href = "/login?next=/staff"
+      return null
+    }
+    await this.load()
+    this.ready = true
+  }
+
+template
+{{#if ready}}
+  <div class="wd-wrap py-12 md:py-16">
+    <h1 class="wd-h2">Bookings</h1>
+{{#if denied}}
+    <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
+    <a href="/dashboard" class="tx-btn tx-btn-primary wd-btn-lg mt-8">See my trips</a>
+{{#else}}
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error mt-6">{{ error }}</p>
+{{/if}}
+    <div class="flex flex-wrap gap-2 mt-6 mb-8" role="group" aria-label="Show bookings">
+{{#each t in tabs}}
+      <button type="button" class="wd-filter" aria-pressed="{{ view is t.id ? 'true' : 'false' }}" onclick="{{ pick(t.id) }}">{{ t.label }} ({{ count(t.id) }})</button>
+{{/each}}
+    </div>
+
+{{#if shown.length is 0 and not error}}
+    <p class="wd-summary p-8 text-soft">{{ emptyText }}</p>
+{{/if}}
+
+    <ul class="grid gap-4 p-0 m-0 list-none">
+{{#each b in shown}}
+      <li class="tx-panel p-6" data-booking="{{ b.reference }}">
+        <div class="grid gap-6 md:grid-cols-3">
+          <div>
+            <span class="{{ `wd-status wd-status-${b.status}` }}">{{ labels[b.status] ?? b.status }}</span>
+            <h2 class="text-xl mt-3">{{ formatDay(b.trip_date) }}</h2>
+            <p class="mt-1">{{ b.package_name }}</p>
+            <p class="text-soft">{{ guests(b) }}, from {{ b.departure }}</p>
+          </div>
+          <div class="min-w-0">
+            <p class="font-semibold">{{ b.guest_name }}</p>
+            <p><a class="tx-link" href="{{ 'tel:' + b.phone.replace(/[^+\d]/g, '') }}">{{ b.phone }}</a></p>
+{{#if b.guest_email}}
+            <p class="break-words"><a class="tx-link" href="{{ 'mailto:' + b.guest_email }}">{{ b.guest_email }}</a></p>
+{{/if}}
+            <p class="text-sm text-muted mt-1">Reference {{ b.reference }}</p>
+          </div>
+          <div class="md:text-right">
+            <p class="font-semibold">{{ b.total_price is null ? "No price yet" : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
+{{#if openId is not b.id and b.trip_date >= today}}
+            <div class="flex flex-wrap gap-2 mt-4 md:justify-end">
+{{#if b.status is "requested"}}
+              <button type="button" onclick="{{ open(b, 'confirm') }}" class="tx-btn tx-btn-primary">Confirm</button>
+              <button type="button" onclick="{{ open(b, 'decline') }}" class="tx-btn tx-btn-danger">Decline</button>
+{{/if}}
+{{#if b.status is "confirmed"}}
+              <button type="button" onclick="{{ open(b, 'cancel') }}" class="tx-btn tx-btn-danger">Cancel trip</button>
+{{/if}}
+            </div>
+{{/if}}
+          </div>
+        </div>
+
+{{#if b.notes}}
+        <p class="mt-5 whitespace-pre-line break-words"><strong>Guest’s note:</strong> {{ b.notes }}</p>
+{{/if}}
+{{#if b.staff_note}}
+        <p class="mt-3 whitespace-pre-line break-words"><strong>You told them:</strong> {{ b.staff_note }}</p>
+{{/if}}
+
+{{#if openId is b.id}}
+        <form onsubmit.prevent="{{ save(b) }}" novalidate class="wd-summary p-6 mt-6 grid gap-4 max-w-2xl">
+          <h3 class="text-lg">{{ words[mode].title }}</h3>
+{{#if mode is "confirm"}}
+          <div class="wd-field">
+            <label for="s-price" class="tx-label">Total price for the group, in KES</label>
+            <input id="s-price" type="number" min="0" step="1" class="tx-input" bind:value="{{ price }}" />
+          </div>
+{{/if}}
+          <div class="wd-field">
+            <label for="s-note" class="tx-label">Message to the guest (optional)</label>
+            <textarea id="s-note" rows="3" maxlength="1000" class="tx-input" placeholder="{{ words[mode].hint }}" bind:value="{{ note }}"></textarea>
+          </div>
+{{#if formError}}
+          <p class="wd-error" role="alert">{{ formError }}</p>
+{{/if}}
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" disabled="{{ saving }}" class="{{ mode is 'confirm' ? 'tx-btn tx-btn-primary' : 'tx-btn tx-btn-danger' }}">{{ saving ? "Saving…" : words[mode].button }}</button>
+            <button type="button" onclick="{{ close() }}" class="tx-btn tx-btn-ghost">Back</button>
+          </div>
+        </form>
+{{/if}}
+      </li>
+{{/each}}
+    </ul>
+{{/if}}
+  </div>
+{{/if}}

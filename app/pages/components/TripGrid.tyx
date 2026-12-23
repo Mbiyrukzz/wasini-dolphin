@@ -1,0 +1,65 @@
+component TripGrid
+
+import { IconArrowUpRight } from "tylix-icons"
+
+props
+  packages: any
+
+state
+  category: "all"
+  filters: [
+    { id: "all", label: "All trips" },
+    { id: "sea", label: "On the water" },
+    { id: "island", label: "On land" }
+  ]
+
+computed
+  shown() {
+    if this.category is "all" {
+      return this.packages
+    }
+    return this.packages.filter(p => p.category is this.category)
+  }
+
+action
+  pick(id) {
+    this.category = id
+  }
+
+  price(p) {
+    return p.priceAdult ? "KES " + p.priceAdult.toLocaleString("en-KE") + " per adult" : "Price on request"
+  }
+
+  cardClass(p) {
+    return this.category is "all" and p.slug is this.packages[0].slug ? "wd-trip wd-trip-wide" : "wd-trip"
+  }
+
+template
+  <section id="trips" class="wd-section wd-after-hero">
+    <div class="wd-wrap">
+      <h2 class="wd-h2">Choose your trip</h2>
+      <div class="flex flex-wrap gap-2 mt-6" role="group" aria-label="Filter trips">
+{{#each f in filters}}
+        <button type="button" class="wd-filter" aria-pressed="{{ category is f.id ? 'true' : 'false' }}" onclick="{{ pick(f.id) }}">{{ f.label }}</button>
+{{/each}}
+      </div>
+
+      <div class="wd-trips">
+{{#each p in shown}}
+        <a href="{{ `/packages/${p.slug}` }}" class="{{ cardClass(p) }}">
+          <div class="wd-trip-photo">
+            <img src="{{ p.image }}" alt="{{ p.imageAlt }}" loading="lazy" />
+            <span class="wd-price">{{ price(p) }}</span>
+          </div>
+          <div class="wd-trip-body">
+            <div>
+              <h3>{{ p.name }}</h3>
+              <p>{{ p.summary }}</p>
+            </div>
+            <span class="wd-go" aria-hidden="true"><IconArrowUpRight class="w-5 h-5" /></span>
+          </div>
+        </a>
+{{/each}}
+      </div>
+    </div>
+  </section>

@@ -1,189 +1,102 @@
 page Dashboard
 
-import CreatePostForm from "./components/CreatePostForm"
 import PasskeyList from "./components/PasskeyList"
-import { IconUser, IconDocument, IconDatabase, IconFolder } from "tylix-icons"
 
-title "Dashboard"
+title "My trips | Wasini Dolphin One"
 
 needs
   Auth
 
-uses
-  Mail
-  Analytics
-
-background
-  Analytics
-  Mail
-
-permissions
-  posts.view
-
-meta
-  transition "fade"
-
 state
-  checkedAuth: false
-  features: []
-  posts: []
-  loadingPosts: true
-  postError: ""
-
-computed
-  greeting() {
-    const hour = new Date().getHours()
-    if hour < 12 {
-      return "Good morning"
-    }
-    if hour < 18 {
-      return "Good afternoon"
-    }
-    return "Good evening"
-  }
-
-  postCountLabel() {
-    const count = this.posts.length
-    return `${count} ${count is 1 ? "post" : "posts"}`
-  }
+  ready: false
+  bookings: []
+  error: ""
+  labels: { requested: "Waiting for us to confirm", confirmed: "Confirmed", declined: "Not available", cancelled: "Cancelled" }
 
 action
-  formatDate(value) {
-    if not value {
-      return ""
-    }
-    return new Date(value).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })
+  formatDay(value) {
+    return new Date(value + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   }
 
-  addPost(post) {
-    this.posts = [post, ...this.posts]
+  guests(b) {
+    const adults = `${b.adults} ${b.adults is 1 ? "adult" : "adults"}`
+    return b.children > 0 ? `${adults}, ${b.children} ${b.children is 1 ? "child" : "children"}` : adults
   }
 
-  async removePost(post) {
-    if not confirm("Delete this post?") {
+  async cancel(b) {
+    if not confirm(`Cancel ${b.package_name} on ${this.formatDay(b.trip_date)}?`) {
       return null
     }
-    this.postError = ""
-    const result = await deleteApi("posts", post.id)
+    this.error = ""
+    const result = await useApi(`/api/bookings/${b.id}/cancel`, { method: "POST" })
     if result.ok {
-      this.posts = this.posts.filter(p => p.id is not post.id)
+      this.bookings = this.bookings.map(x => x.id is b.id ? result.data : x)
     } else {
-      this.postError = result.error ?? "Couldn't delete that post."
+      this.error = result.error ?? "We couldn't cancel that trip. Try again."
     }
   }
 
 onMount
   async {
     if not Auth.user {
-      window.location.href = "/login"
+      window.location.href = "/login?next=/dashboard"
       return null
     }
-
-    const featureResult = await useApi("/api/_tylix/features")
-    if featureResult.ok {
-      this.features = featureResult.data.data.filter(f => f.table is not "posts")
-    }
-
-    const postResult = await getApi("posts")
-    if postResult.ok {
-      this.posts = postResult.data
+    const result = await getApi("bookings")
+    if result.ok {
+      this.bookings = result.data
     } else {
-      this.postError = postResult.error ?? "Couldn't load your posts."
+      this.error = result.error ?? "We couldn't load your trips. Reload the page to try again."
     }
-    this.loadingPosts = false
-
-    this.checkedAuth = true
+    this.ready = true
   }
 
 template
-{{#if checkedAuth}}
-  <div class="max-w-6xl mx-auto px-6 py-12">
-    <div class="mb-10">
-      <p class="tx-eyebrow mb-3">{{ greeting }}</p>
-      <h1 class="text-3xl font-semibold tracking-tight">{{ Auth.user.name }}</h1>
+{{#if ready}}
+  <div class="wd-wrap py-12 md:py-16">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-10">
+      <div>
+        <h1 class="wd-h2">My trips</h1>
+        <p class="text-soft mt-2">Signed in as {{ Auth.user.name }}</p>
+      </div>
+      <a href="/book" class="tx-btn tx-btn-primary wd-btn-lg">Book a trip</a>
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
-      <div class="tx-panel p-5">
-        <IconUser class="w-4 h-4 text-mint mb-3" />
-        <p class="text-xs text-muted mb-1">Signed in as</p>
-        <p class="text-sm font-semibold truncate">{{ Auth.user.email }}</p>
-      </div>
-
-      <div class="tx-panel p-5">
-        <IconDatabase class="w-4 h-4 text-mint mb-3" />
-        <p class="text-xs text-muted mb-1">Visitors today</p>
-        <p class="text-2xl font-semibold">{{ Analytics.visitorsToday }}</p>
-      </div>
-
-      <div class="tx-panel p-5">
-        <IconDocument class="w-4 h-4 text-mint mb-3" />
-        <p class="text-xs text-muted mb-1">Your posts</p>
-        <p class="text-2xl font-semibold">{{ posts.length }}</p>
-      </div>
-
-{{#if Mail.available}}
-      <a href="/dashboard/mail" class="tx-panel p-5 hover:border-line-strong transition-colors">
-        <IconFolder class="w-4 h-4 text-mint mb-3" />
-        <p class="text-xs text-muted mb-1">Mail</p>
-        <p class="text-2xl font-semibold">{{ Mail.unread }}</p>
-      </a>
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error">{{ error }}</p>
 {{/if}}
+
+{{#if bookings.length is 0 and not error}}
+    <div class="wd-summary p-8 mb-14">
+      <h2 class="text-xl">No trips yet</h2>
+      <p class="text-soft mt-2">When you book, your trip and its status show up here.</p>
+      <a href="/#trips" class="tx-link inline-block mt-4">See the trips</a>
     </div>
+{{#else}}
+    <ul class="grid gap-4 mb-14 p-0 m-0 list-none">
+{{#each b in bookings}}
+      <li class="tx-panel p-6 flex flex-wrap items-start justify-between gap-5">
+        <div>
+          <span class="{{ `wd-status wd-status-${b.status}` }}">{{ labels[b.status] ?? b.status }}</span>
+          <h2 class="text-xl mt-3">{{ b.package_name }}</h2>
+          <p class="text-soft mt-1">{{ formatDay(b.trip_date) }}, from {{ b.departure }}</p>
+          <p class="text-soft">{{ guests(b) }}</p>
+{{#if b.staff_note}}
+          <p class="mt-3 max-w-xl whitespace-pre-line"><strong>From the crew:</strong> {{ b.staff_note }}</p>
+{{/if}}
+        </div>
+        <div class="sm:text-right">
+          <p class="font-semibold">{{ b.total_price is null ? (b.status is "requested" ? "Price to be confirmed" : "") : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
+          <p class="text-sm text-muted mt-1">Reference {{ b.reference }}</p>
+{{#if b.can_cancel}}
+          <button type="button" onclick="{{ cancel(b) }}" class="tx-btn tx-btn-danger tx-btn-sm mt-4">Cancel trip</button>
+{{/if}}
+        </div>
+      </li>
+{{/each}}
+    </ul>
+{{/if}}
 
     <PasskeyList />
-
-    <div class="flex items-center justify-between mb-5">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight">Your posts</h2>
-        <p class="text-sm text-muted">{{ postCountLabel }}</p>
-      </div>
-      <CreatePostForm onCreated="{{ addPost }}" />
-    </div>
-
-{{#if postError}}
-    <p role="alert" class="text-sm text-coral mb-4">{{ postError }}</p>
-{{/if}}
-
-{{#if loadingPosts}}
-    <p class="text-sm text-muted mb-12">Loading posts…</p>
-{{#else if posts.length is 0}}
-    <div class="rounded-lg border border-dashed border-line-strong p-10 text-center mb-12">
-      <h3 class="font-medium mb-1.5">No posts yet</h3>
-      <p class="text-sm text-muted">Click “New Post” to publish your first one.</p>
-    </div>
-{{#else}}
-    <div class="tx-panel divide-y divide-line mb-12">
-{{#each p in posts}}
-      <div class="flex items-center gap-4 p-4">
-{{#if p.cover_image}}
-        <img src="{{ p.cover_image }}" alt="" class="w-16 h-12 rounded-lg object-cover border border-line shrink-0" />
-{{#else}}
-        <div class="w-16 h-12 rounded-lg bg-raised shrink-0"></div>
-{{/if}}
-        <div class="min-w-0 flex-1">
-          <a href="{{ `/posts/${p.id}` }}" class="block font-medium truncate hover:text-link transition-colors">{{ p.title }}</a>
-          <p class="text-xs text-muted">{{ formatDate(p.created_at) }}</p>
-        </div>
-        <button onclick="{{ removePost(p) }}" class="text-sm text-muted hover:text-coral px-2 py-1 transition-colors">Delete</button>
-      </div>
-{{/each}}
-    </div>
-{{/if}}
-
-{{#if features.length > 0}}
-    <div class="mb-5">
-      <h2 class="text-lg font-semibold tracking-tight">Scaffolded features</h2>
-      <p class="text-sm text-muted">Generated with tylix make:feature</p>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-{{#each f in features}}
-      <div class="tx-panel p-5">
-        <h3 class="font-medium mb-1">{{ f.name }}</h3>
-        <code class="text-xs font-mono text-muted">/api/{{ f.table }}</code>
-      </div>
-{{/each}}
-    </div>
-{{/if}}
   </div>
 {{/if}}

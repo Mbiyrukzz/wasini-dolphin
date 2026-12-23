@@ -19,7 +19,7 @@ export default {
         ink: token("ink"),
         soft: token("soft"),
         muted: token("muted"),
-        brand: { DEFAULT: token("brand"), hover: token("brand-hover"), deep: "#0034CA" },
+        brand: { DEFAULT: token("brand"), hover: token("brand-hover"), deep: "#022e6c" },
         link: token("link"),
         mint: token("mint"),
         coral: token("coral"),
@@ -29,6 +29,7 @@ export default {
       },
       fontFamily: {
         sans: "var(--tx-font)",
+        display: "var(--tx-display)",
         mono: "var(--tx-mono)",
       },
     },

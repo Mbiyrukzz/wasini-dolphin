@@ -1,0 +1,251 @@
+page BookTrip
+
+import { IconCheckCircle } from "tylix-icons"
+
+title "Book a trip | Wasini Dolphin One"
+
+uses
+  Auth
+
+load
+  catalogue: GET "/api/public/catalogue"
+
+state
+  trip: ""
+  departure: ""
+  date: ""
+  adults: 2
+  children: 0
+  phone: ""
+  notes: ""
+  errors: {}
+  error: ""
+  submitting: false
+  booking: null
+
+computed
+  selected() {
+    return (this.catalogue.data?.packages ?? []).find(p => p.slug is this.trip) ?? null
+  }
+
+  total() {
+    const p = this.selected
+    const kids = Number(this.children) or 0
+    if not p or not p.priceAdult or (kids > 0 and p.priceChild is null) {
+      return null
+    }
+    return p.priceAdult * (Number(this.adults) or 0) + (p.priceChild ?? 0) * kids
+  }
+
+action
+  formatDay(value) {
+    if not value {
+      return "Not chosen yet"
+    }
+    return new Date(value + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  }
+
+  fields() {
+    return {
+      package: this.trip,
+      departure: this.departure,
+      date: this.date,
+      adults: Number(this.adults),
+      children: Number(this.children),
+      phone: this.phone,
+      notes: this.notes
+    }
+  }
+
+  fill(values) {
+    this.trip = values.package ?? this.trip
+    this.departure = values.departure ?? this.departure
+    this.date = values.date ?? this.date
+    this.adults = values.adults ?? this.adults
+    this.children = values.children ?? this.children
+    this.phone = values.phone ?? this.phone
+    this.notes = values.notes ?? this.notes
+  }
+
+  check() {
+    const found: Record<string, string[]> = {}
+    if not this.trip {
+      found.package = ["Choose a trip."]
+    }
+    if not this.departure {
+      found.departure = ["Choose where you leave from."]
+    }
+    if not this.date {
+      found.date = ["Choose a date."]
+    }
+    if not (Number(this.adults) >= 1) {
+      found.adults = ["At least one adult has to come along."]
+    }
+    if this.phone.trim() is "" {
+      found.phone = ["Add a phone number we can reach you on."]
+    }
+    return found
+  }
+
+  async submit() {
+    if this.submitting {
+      return null
+    }
+    this.error = ""
+    this.errors = this.check()
+    if Object.keys(this.errors).length > 0 {
+      return null
+    }
+
+    this.submitting = true
+    // Kept on this device, so signing up (and the email check) doesn't
+    // lose what was typed. Cleared once the booking is in.
+    localStorage.setItem("wd:booking", JSON.stringify(this.fields()))
+
+    const result = await useApi("/api/bookings", { method: "POST", body: this.fields() })
+    if result.ok {
+      localStorage.removeItem("wd:booking")
+      this.booking = result.data
+      window.scrollTo(0, 0)
+    } else if result.status is 401 {
+      window.location.href = "/register?next=/book"
+      return null
+    } else if result.status is 422 {
+      this.errors = result.data?.errors ?? {}
+      this.error = "Check the highlighted fields."
+    } else {
+      this.error = result.error ?? "We couldn't send your booking. Check your connection and try again."
+    }
+    this.submitting = false
+  }
+
+onMount
+  {
+    const saved = localStorage.getItem("wd:booking")
+    if saved {
+      try {
+        this.fill(JSON.parse(saved))
+      } catch (err) {
+        localStorage.removeItem("wd:booking")
+      }
+    }
+    const query = new URLSearchParams(window.location.search)
+    this.trip = query.get("package") or this.trip
+    this.departure = query.get("from") or this.departure
+    this.date = query.get("date") or this.date
+    this.adults = Number(query.get("adults")) or this.adults
+  }
+
+template
+  <div class="wd-wrap py-12 md:py-16">
+{{#if booking}}
+    <div class="max-w-2xl" role="status">
+      <IconCheckCircle class="w-12 h-12 text-mint mb-5" />
+      <h1 class="wd-h2">Request sent</h1>
+      <p class="wd-lead">Your reference is <strong>{{ booking.reference }}</strong>. We will contact you on {{ booking.phone }} or by email to confirm the date, the price and where to meet. Please wait for that before you travel.</p>
+      <p class="wd-lead">{{ booking.package_name }}, {{ formatDay(booking.trip_date) }}, leaving from {{ booking.departure }}.</p>
+      <div class="flex flex-wrap gap-3 mt-8">
+        <a href="/dashboard" class="tx-btn tx-btn-primary wd-btn-lg">See my trips</a>
+        <a href="/" class="tx-btn tx-btn-outline wd-btn-lg">Back to the home page</a>
+      </div>
+    </div>
+{{#else}}
+    <h1 class="wd-h2">Book a trip</h1>
+    <p class="wd-lead">Nothing to pay now. Send your request and we will confirm it with you.</p>
+
+    <div class="wd-book mt-10">
+      <form onsubmit.prevent="{{ submit() }}" novalidate class="grid sm:grid-cols-2 gap-5">
+        <div class="wd-field sm:col-span-2">
+          <label for="b-trip" class="tx-label">Trip</label>
+          <select id="b-trip" class="tx-input" bind:value="{{ trip }}" aria-invalid="{{ errors.package ? 'true' : 'false' }}">
+            <option value="">Choose a trip</option>
+{{#each p in catalogue.data?.packages ?? []}}
+            <option value="{{ p.slug }}">{{ p.name }}</option>
+{{/each}}
+          </select>
+{{#if errors.package}}
+          <p class="wd-error" role="alert">{{ errors.package[0] }}</p>
+{{/if}}
+        </div>
+
+        <div class="wd-field">
+          <label for="b-from" class="tx-label">Leaving from</label>
+          <select id="b-from" class="tx-input" bind:value="{{ departure }}" aria-invalid="{{ errors.departure ? 'true' : 'false' }}">
+            <option value="">Choose a place</option>
+{{#each d in catalogue.data?.departures ?? []}}
+            <option value="{{ d }}">{{ d }}</option>
+{{/each}}
+          </select>
+{{#if errors.departure}}
+          <p class="wd-error" role="alert">{{ errors.departure[0] }}</p>
+{{/if}}
+        </div>
+
+        <div class="wd-field">
+          <label for="b-date" class="tx-label">Date</label>
+          <input id="b-date" type="date" class="tx-input" bind:value="{{ date }}" min="{{ catalogue.data?.firstDay ?? '' }}" max="{{ catalogue.data?.lastDay ?? '' }}" aria-invalid="{{ errors.date ? 'true' : 'false' }}" />
+{{#if errors.date}}
+          <p class="wd-error" role="alert">{{ errors.date[0] }}</p>
+{{/if}}
+        </div>
+
+        <div class="wd-field">
+          <label for="b-adults" class="tx-label">Adults</label>
+          <input id="b-adults" type="number" min="1" max="{{ catalogue.data?.maxGuests ?? 20 }}" class="tx-input" bind:value="{{ adults }}" aria-invalid="{{ errors.adults ? 'true' : 'false' }}" />
+{{#if errors.adults}}
+          <p class="wd-error" role="alert">{{ errors.adults[0] }}</p>
+{{/if}}
+        </div>
+
+        <div class="wd-field">
+          <label for="b-children" class="tx-label">Children</label>
+          <input id="b-children" type="number" min="0" max="{{ catalogue.data?.maxGuests ?? 20 }}" class="tx-input" bind:value="{{ children }}" aria-invalid="{{ errors.children ? 'true' : 'false' }}" />
+{{#if errors.children}}
+          <p class="wd-error" role="alert">{{ errors.children[0] }}</p>
+{{/if}}
+        </div>
+
+        <div class="wd-field sm:col-span-2">
+          <label for="b-phone" class="tx-label">Phone or WhatsApp number</label>
+          <input id="b-phone" type="tel" autocomplete="tel" class="tx-input" bind:value="{{ phone }}" aria-invalid="{{ errors.phone ? 'true' : 'false' }}" />
+{{#if errors.phone}}
+          <p class="wd-error" role="alert">{{ errors.phone[0] }}</p>
+{{/if}}
+        </div>
+
+        <div class="wd-field sm:col-span-2">
+          <label for="b-notes" class="tx-label">Anything we should know? (optional)</label>
+          <textarea id="b-notes" rows="4" maxlength="1000" class="tx-input" placeholder="Allergies, children's ages, where you are staying" bind:value="{{ notes }}"></textarea>
+{{#if errors.notes}}
+          <p class="wd-error" role="alert">{{ errors.notes[0] }}</p>
+{{/if}}
+        </div>
+
+        <div class="sm:col-span-2">
+{{#if error}}
+          <p class="tx-alert tx-alert-error" role="alert">{{ error }}</p>
+{{/if}}
+          <button type="submit" disabled="{{ submitting }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ submitting ? "Sending…" : "Send booking request" }}</button>
+{{#if not Auth.user and not Auth.loading}}
+          <p class="text-sm text-muted mt-4">You need an account to send it. We keep what you typed on this device while you <a class="tx-link" href="/register?next=/book">sign up</a> or <a class="tx-link" href="/login?next=/book">log in</a>.</p>
+{{/if}}
+        </div>
+      </form>
+
+      <aside class="wd-summary" aria-label="Your trip">
+{{#if selected}}
+        <img src="{{ selected.image }}" alt="{{ selected.imageAlt }}" />
+{{/if}}
+        <div class="p-6">
+          <h2 class="text-xl">{{ selected ? selected.name : "Your trip" }}</h2>
+          <dl>
+            <dt>Leaving from</dt><dd>{{ departure or "Not chosen yet" }}</dd>
+            <dt>Date</dt><dd>{{ formatDay(date) }}</dd>
+            <dt>Guests</dt><dd>{{ (Number(adults) or 0) + (Number(children) or 0) }}</dd>
+            <dt>Price</dt><dd>{{ total is null ? "Confirmed on request" : "KES " + total.toLocaleString("en-KE") }}</dd>
+          </dl>
+        </div>
+      </aside>
+    </div>
+{{/if}}
+  </div>

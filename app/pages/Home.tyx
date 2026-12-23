@@ -1,25 +1,79 @@
 page Home
 
 import Hero from "./components/Hero"
-import InstallSnippet from "./components/InstallSnippet"
-import Stats from "./components/Stats"
-import FeatureGrid from "./components/FeatureGrid"
-import HowItWorks from "./components/HowItWorks"
-import LatestPosts from "./components/LatestPosts"
-import CTASection from "./components/CTASection"
+import TripGrid from "./components/TripGrid"
+import { IconCheck } from "tylix-icons"
 
-title "Tylix"
+title "Wasini Dolphin One | Wasini Island boat trips and dolphin watching"
 
-uses
-  Auth
+head
+  <meta name="description" content="Boat trips to Wasini Island and Kisite-Mpunguti Marine Park on the Kenyan coast: dolphin watching, snorkelling, seafood lunch and village visits. Book online.">
+  <meta property="og:title" content="Wasini Dolphin One">
+  <meta property="og:image" content="/images/share.jpg">
+
+load
+  catalogue: GET "/api/public/catalogue"
+
+computed
+  packages() {
+    return this.catalogue.data?.packages ?? []
+  }
+
+  stops() {
+    return this.packages[0]?.stops ?? []
+  }
 
 template
   <div>
-    <Hero loggedIn="{{ Auth.user }}" hasAuth="{{ true }}" hasPosts="{{ true }}" />
-    <Stats />
-    <FeatureGrid />
-    <InstallSnippet />
-    <HowItWorks />
-    <LatestPosts />
-    <CTASection loggedIn="{{ Auth.user }}" hasAuth="{{ true }}" />
+    <Hero
+      packages="{{ packages }}"
+      departures="{{ catalogue.data?.departures ?? [] }}"
+      firstDay="{{ catalogue.data?.firstDay ?? '' }}"
+      lastDay="{{ catalogue.data?.lastDay ?? '' }}"
+      maxGuests="{{ catalogue.data?.maxGuests ?? 20 }}"
+    />
+
+    <TripGrid packages="{{ packages }}" />
+
+    <section id="boat" class="wd-section" style="padding-top:0">
+      <div class="wd-wrap wd-boat">
+        <div class="wd-collage">
+          <img src="/images/wade-in.webp" alt="Guests swimming beside the boat, its bow painted with blue and white scrollwork" loading="lazy" />
+          <img src="/images/hull.webp" alt="The name Dolphin I painted in white on the black hull" loading="lazy" />
+          <img src="/images/painted-dolphin.webp" alt="Guests in life jackets above the blue dolphin painted on the hull" loading="lazy" />
+        </div>
+        <div>
+          <h2 class="wd-h2">You’ll know her by the paint</h2>
+          <p class="wd-lead">Dolphin One is a long wooden boat with a black hull, an ochre line down her side and blue scrollwork on the bow. Look for her name when you reach the beach.</p>
+          <ul class="wd-checks">
+            <li><IconCheck /> A canopy over the benches, for shade on the way out and back</li>
+            <li><IconCheck /> Life jackets on board</li>
+            <li><IconCheck /> A ladder down the side, so getting in and out of the water is easy</li>
+          </ul>
+          <a href="/book" class="tx-btn tx-btn-primary wd-btn-lg">Book a seat</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="day" class="wd-section wd-day">
+      <div class="wd-wrap">
+        <h2 class="wd-h2">How the full day goes</h2>
+        <p class="wd-lead">This is the Wasini Island Day. The sea has a say too, so the crew may change the order.</p>
+        <ol class="wd-route wd-route-across">
+{{#each stop in stops}}
+          <li>
+            <h3>{{ stop.title }}</h3>
+            <p>{{ stop.text }}</p>
+          </li>
+{{/each}}
+        </ol>
+      </div>
+    </section>
+
+    <section class="wd-banner">
+      <div class="wd-wrap">
+        <h2 class="wd-h2" style="max-width:18ch">Bring the family. Bring the whole group.</h2>
+        <a href="/book" class="tx-btn wd-btn-white wd-btn-lg">Pick a date</a>
+      </div>
+    </section>
   </div>

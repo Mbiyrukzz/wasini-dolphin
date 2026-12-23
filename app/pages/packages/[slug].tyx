@@ -1,0 +1,60 @@
+page TripDetail
+
+import { IconCheck, IconArrowLeft } from "tylix-icons"
+
+title "{{ trip.data?.name ?? 'Trip' }} | Wasini Dolphin One"
+
+props
+  slug: string
+
+load
+  trip: GET `/api/public/packages/${this.slug}` required
+
+action
+  price(amount) {
+    return "KES " + amount.toLocaleString("en-KE")
+  }
+
+template
+{{#if trip.data}}
+  <article class="wd-wrap py-10 md:py-14">
+    <a href="/#trips" class="inline-flex items-center gap-2 text-sm tx-link mb-6"><IconArrowLeft class="w-4 h-4" /> All trips</a>
+    <div class="wd-book">
+      <div>
+        <img src="{{ trip.data.image }}" alt="{{ trip.data.imageAlt }}" class="w-full object-cover rounded-2xl" style="aspect-ratio:16/10" />
+        <h1 class="wd-h2 mt-8">{{ trip.data.name }}</h1>
+        <p class="wd-lead">{{ trip.data.description }}</p>
+
+        <h2 class="text-2xl mt-12">What happens</h2>
+        <ol class="wd-route" style="margin-top:1.5rem">
+{{#each stop in trip.data.stops}}
+          <li>
+            <h3>{{ stop.title }}</h3>
+            <p>{{ stop.text }}</p>
+          </li>
+{{/each}}
+        </ol>
+      </div>
+
+      <aside class="wd-summary p-6 lg:sticky lg:top-28">
+{{#if trip.data.priceAdult}}
+        <p class="text-2xl font-bold">{{ price(trip.data.priceAdult) }}</p>
+        <p class="text-soft">per adult</p>
+{{#if trip.data.priceChild}}
+        <p class="text-soft mt-1">{{ price(trip.data.priceChild) }} per child</p>
+{{/if}}
+{{#else}}
+        <p class="text-2xl font-bold">Price on request</p>
+        <p class="text-soft mt-1 leading-relaxed">Send a booking request and we will confirm the price with you before anything is final.</p>
+{{/if}}
+        <a href="{{ `/book?package=${trip.data.slug}` }}" class="tx-btn tx-btn-primary tx-btn-block wd-btn-lg mt-6">Book this trip</a>
+        <h2 class="text-lg mt-8">What to bring</h2>
+        <ul class="wd-checks" style="margin:1rem 0 0">
+{{#each item in trip.data.bring}}
+          <li><IconCheck /> {{ item }}</li>
+{{/each}}
+        </ul>
+      </aside>
+    </div>
+  </article>
+{{/if}}

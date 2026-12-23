@@ -1,0 +1,44 @@
+import { Model } from '@tylix/orm'
+
+export type BookingStatus = 'requested' | 'confirmed' | 'declined' | 'cancelled'
+
+export interface BookingAttributes {
+  id: number
+  user_id: number
+  reference: string
+  package_slug: string
+  /** Name and price as they were when booked, so later edits don't rewrite history. */
+  package_name: string
+  departure: string
+  /** YYYY-MM-DD */
+  trip_date: string
+  adults: number
+  children: number
+  phone: string
+  notes: string | null
+  total_price: number | null
+  status: BookingStatus
+  /** What staff told the guest: meeting place, time, or why not. */
+  staff_note: string | null
+  created_at: string
+  updated_at: string
+}
+
+export class Booking extends Model {
+  static table = 'bookings'
+  static fillable: string[] = [
+    'user_id',
+    'reference',
+    'package_slug',
+    'package_name',
+    'departure',
+    'trip_date',
+    'adults',
+    'children',
+    'phone',
+    'notes',
+    'total_price',
+    'status',
+    'staff_note',
+  ]
+}

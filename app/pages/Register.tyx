@@ -1,9 +1,8 @@
 page Register
 
 import { IconCheck } from "tylix-icons"
-import OAuthButtons from "./components/OAuthButtons"
 
-title "Create account"
+title "Create an account | Wasini Dolphin One"
 
 needs
   Auth
@@ -13,17 +12,20 @@ state
   email: ""
   password: ""
   confirmPassword: ""
-  agreedToTerms: false
   error: ""
   submitting: false
   registered: false
   perks: [
-    "Auth, database and styling already wired",
-    "Publish posts with cover images",
-    "Generate new features with one command"
+    "Send booking requests in a minute",
+    "Follow each trip until it is confirmed",
+    "Cancel online if your plans change"
   ]
 
 computed
+  loginHref() {
+    return "/login" + window.location.search
+  }
+
   passwordsMatch() {
     return this.password is this.confirmPassword
   }
@@ -55,10 +57,6 @@ action
     this[field] = value
   }
 
-  toggleTerms() {
-    this.agreedToTerms = not this.agreedToTerms
-  }
-
   validate() {
     const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.email)
 
@@ -73,9 +71,6 @@ action
     }
     if not this.passwordsMatch {
       return "Passwords don't match."
-    }
-    if not this.agreedToTerms {
-      return "Please agree to the Terms of Service to continue."
     }
     return ""
   }
@@ -144,9 +139,8 @@ template
     <div class="tx-auth tx-glow">
 
       <div class="tx-auth-aside">
-        <p class="tx-eyebrow mb-5">New account</p>
-        <h2 class="text-2xl font-semibold tracking-tight mb-3">Start building</h2>
-        <p class="text-sm text-muted mb-8 leading-relaxed">Create an account and ship your first page today.</p>
+        <h2 class="text-2xl font-semibold tracking-tight mb-3">Come along</h2>
+        <p class="text-sm text-muted mb-8 leading-relaxed">One account for all your trips with us.</p>
         <ul class="space-y-3">
 {{#each perk in perks}}
           <li class="flex items-start gap-2.5 text-sm text-soft">
@@ -166,22 +160,20 @@ template
           <h1 class="text-2xl font-semibold tracking-tight mb-2">Check your email</h1>
           <p class="text-sm text-muted mb-8">
             We sent a verification link to <span class="text-ink">{{ email }}</span>.
-            Click it, then log in.
+            Open it, then log in. If you were booking a trip, we saved it on this device.
           </p>
           <a href="/login" class="tx-btn tx-btn-primary tx-btn-block">
             Go to login
           </a>
 {{#else}}
           <h1 class="text-2xl font-semibold tracking-tight mb-1">Create your account</h1>
-          <p class="text-sm text-muted mb-8">Start building with Tylix in under a minute.</p>
+          <p class="text-sm text-muted mb-8">You need one to book, so we know who is coming.</p>
 
 {{#if error}}
           <div role="alert" aria-live="polite" class="tx-alert tx-alert-error mb-6">
             <p class="text-sm">{{ error }}</p>
           </div>
 {{/if}}
-
-          <OAuthButtons returnTo="{{ '/dashboard' }}" />
 
           <label for="name" class="tx-label">Name</label>
           <input
@@ -246,31 +238,16 @@ template
           <p class="text-coral text-xs mb-3">Passwords don't match.</p>
 {{/if}}
 
-          <label class="flex items-start gap-2.5 text-sm text-muted my-5">
-            <input
-              type="checkbox"
-              checked="{{ agreedToTerms }}"
-              onclick="{{ toggleTerms() }}"
-              class="mt-0.5 rounded border-line-strong bg-canvas text-mint focus:ring-aqua"
-            />
-            <span>
-              I agree to the
-              <a href="https://tylix.dev/terms" class="tx-link">Terms of Service</a>
-              and
-              <a href="https://tylix.dev/privacy" class="tx-link">Privacy Policy</a>.
-            </span>
-          </label>
-
           <button
             onclick="{{ submit() }}"
             disabled="{{ submitting }}"
-            class="tx-btn tx-btn-primary tx-btn-block"
+            class="tx-btn tx-btn-primary tx-btn-block mt-5"
           >
             {{ submitting ? 'Creating account…' : 'Sign up' }}
           </button>
 
           <p class="text-sm text-muted text-center mt-6">
-            Already have an account? <a href="/login" class="tx-link">Log in</a>
+            Already have an account? <a href="{{ loginHref }}" class="tx-link">Log in</a>
           </p>
 {{/if}}
         </div>
