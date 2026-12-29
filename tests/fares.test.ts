@@ -53,7 +53,8 @@ test('the marine tour says what its price covers, in both languages', async () =
   const tour = async (lang: string) => (await client.get(`/api/public/packages/wasini-island-day?lang=${lang}`)).data
   const [en, sw] = [await tour('en'), await tour('sw')]
   assert.equal(en.name, 'Kisite-Mpunguti Marine Tour')
-  for (const item of ['Snorkelling', 'Diving', 'Meals']) assert.ok(en.includes.includes(item), item)
+  for (const item of ['Transport', 'boat trip', 'park fees', 'diving, with all the gear', 'Meals']) assert.ok(en.includes.some((x: string) => x.includes(item)), item)
+  assert.ok(!en.excludes?.length && !sw.excludes?.length)
   assert.equal(sw.includes.length, en.includes.length)
   assert.notDeepEqual(sw.includes, en.includes)
 })

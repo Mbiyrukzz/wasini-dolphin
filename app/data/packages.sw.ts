@@ -6,7 +6,7 @@ export const swahili: Record<string, TripText> = {
     name: 'Safari ya Bahari ya Kisite-Mpunguti',
     summary: 'Siku nzima kwenye hifadhi ya bahari: kuogelea juu ya matumbawe, kupiga mbizi na chakula, na pomboo wa kutafuta njiani.',
     description:
-      'Hii ni safari yetu ya siku nzima. Tunaondoka Shimoni kwa boti na kutafuta pomboo tukielekea Hifadhi ya Bahari ya Kisite-Mpunguti, ambako unaweza kuogelea juu ya matumbawe na kupiga mbizi. Kisha tunavuka hadi Kisiwa cha Wasini kwa chakula cha mchana cha baharini na matembezi kijijini. Tuambie unapoweka nafasi kama ungependa kupiga mbizi.',
+      'Hii ni safari yetu ya siku nzima. Tunaondoka Shimoni kwa boti na kutafuta pomboo tukielekea Hifadhi ya Bahari ya Kisite-Mpunguti, ambako unaweza kuogelea juu ya matumbawe na kupiga mbizi. Kisha tunavuka hadi Kisiwa cha Wasini kwa chakula cha mchana cha baharini na matembezi kijijini. Bei inajumuisha kila kitu, kuanzia ada za hifadhi hadi vifaa vya kupiga mbizi. Tuambie unapoweka nafasi kama ungependa kupiga mbizi.',
     imageAlt: 'Boti nyeusi ya Dolphin I kwenye mchanga mweupe kando ya bahari ya samawati',
     stops: [
       { title: 'Panda boti Shimoni', text: 'Kutana na wahudumu, vaa jaketi la kuokoa maisha na utafute kiti kivulini.' },
@@ -16,7 +16,7 @@ export const swahili: Record<string, TripText> = {
       { title: 'Tembea kijijini', text: 'Kutana na wenyeji kabla ya safari ya kurudi.' },
     ],
     bring: ['Nguo za kuogelea na taulo', 'Mafuta ya kujikinga na jua na kofia', 'Viatu vya kutembea', 'Mfuko usioingiza maji kwa simu yako'],
-    includes: ['Safari ya boti hadi hifadhi ya bahari', 'Kuogelea juu ya matumbawe', 'Kupiga mbizi', 'Chakula'],
+    includes: ['Usafiri kutoka unapoanzia', 'Safari ya boti hadi hifadhi ya bahari', 'Ada za hifadhi ya bahari', 'Kuogelea juu ya matumbawe na kupiga mbizi, pamoja na vifaa vyote', 'Chakula'],
   },
   'private-tour': {
     name: 'Safari ya Faragha',

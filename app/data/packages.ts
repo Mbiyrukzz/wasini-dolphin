@@ -76,7 +76,7 @@ export const packages: TourPackage[] = [
     category: 'sea',
     summary: 'A full day at the marine park with snorkelling, diving and meals, and dolphins to look for on the way.',
     description:
-      'Our full day out. We leave Shimoni by boat and look for dolphins on the way to Kisite-Mpunguti Marine Park, where you can snorkel and dive over the reef. Then we cross to Wasini Island for a seafood lunch and a walk through the village. Tell us when you book if you want to dive.',
+      'Our full day out. We leave Shimoni by boat and look for dolphins on the way to Kisite-Mpunguti Marine Park, where you can snorkel and dive over the reef. Then we cross to Wasini Island for a seafood lunch and a walk through the village. The price covers everything, from park fees to diving gear. Tell us when you book if you want to dive.',
     image: '/images/beach.webp',
     imageAlt: 'The black-hulled Dolphin I pulled up on white sand beside turquoise water',
     stops: [
@@ -94,7 +94,7 @@ export const packages: TourPackage[] = [
       { from: 'Ukunda / Diani', citizen: 6000, foreigner: 90 },
       { from: 'Mombasa', citizen: 7000, foreigner: 110 },
     ],
-    includes: ['The boat trip to the marine park', 'Snorkelling', 'Diving', 'Meals'],
+    includes: ['Transport from where you start', 'The boat trip to the marine park', 'Marine park fees', 'Snorkelling and diving, with all the gear', 'Meals'],
     usesBoat: true,
     sw: swahili['wasini-island-day'],
   },
