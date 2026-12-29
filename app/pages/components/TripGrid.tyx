@@ -31,7 +31,7 @@ action
 
   price(p) {
     if p.priceBoat {
-      return t("KES {price} for the whole boat", { price: p.priceBoat.toLocaleString("en-KE") })
+      return t("KES {price} for the whole group", { price: p.priceBoat.toLocaleString("en-KE") })
     }
     // The lowest price in each currency.
     const lowest = (key) => Math.min(...(p.fares ?? []).map(f => f[key]).filter(Boolean))

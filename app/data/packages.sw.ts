@@ -3,19 +3,20 @@ import type { TripText } from './packages.js'
 /** The trips in Swahili. */
 export const swahili: Record<string, TripText> = {
   'wasini-island-day': {
-    name: 'Siku Nzima Kisiwani Wasini',
-    summary: 'Pomboo, miamba ya matumbawe, chakula cha baharini na kijiji, vyote kwa siku moja.',
+    name: 'Safari ya Bahari ya Kisite-Mpunguti',
+    summary: 'Siku nzima kwenye hifadhi ya bahari: kuogelea juu ya matumbawe, kupiga mbizi na chakula, na pomboo wa kutafuta njiani.',
     description:
-      'Hii ni safari yetu ya siku nzima. Tunaondoka Shimoni kwa boti, tunatafuta pomboo tukielekea Hifadhi ya Bahari ya Kisite-Mpunguti, tunasimama kuogelea juu ya matumbawe, kisha tunavuka hadi Kisiwa cha Wasini kwa chakula cha baharini na matembezi kijijini.',
+      'Hii ni safari yetu ya siku nzima. Tunaondoka Shimoni kwa boti na kutafuta pomboo tukielekea Hifadhi ya Bahari ya Kisite-Mpunguti, ambako unaweza kuogelea juu ya matumbawe na kupiga mbizi. Kisha tunavuka hadi Kisiwa cha Wasini kwa chakula cha mchana cha baharini na matembezi kijijini. Tuambie unapoweka nafasi kama ungependa kupiga mbizi.',
     imageAlt: 'Boti nyeusi ya Dolphin I kwenye mchanga mweupe kando ya bahari ya samawati',
     stops: [
       { title: 'Panda boti Shimoni', text: 'Kutana na wahudumu, vaa jaketi la kuokoa maisha na utafute kiti kivulini.' },
       { title: 'Tafuta pomboo', text: 'Tunakwenda polepole na kukaa umbali mzuri tunapowaona.' },
-      { title: 'Ogelea Kisite', text: 'Shuka kwa ngazi uone matumbawe ndani ya hifadhi.' },
+      { title: 'Ogelea na upige mbizi Kisite', text: 'Shuka kwa ngazi uone matumbawe ndani ya hifadhi.' },
       { title: 'Chakula Wasini', text: 'Chakula cha mchana cha baharini kisiwani.' },
       { title: 'Tembea kijijini', text: 'Kutana na wenyeji kabla ya safari ya kurudi.' },
     ],
     bring: ['Nguo za kuogelea na taulo', 'Mafuta ya kujikinga na jua na kofia', 'Viatu vya kutembea', 'Mfuko usioingiza maji kwa simu yako'],
+    includes: ['Safari ya boti hadi hifadhi ya bahari', 'Kuogelea juu ya matumbawe', 'Kupiga mbizi', 'Chakula'],
   },
   'private-tour': {
     name: 'Safari ya Faragha',

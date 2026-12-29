@@ -44,7 +44,7 @@ export interface TourPackage {
   priceChildResident?: number | null
   /** Prices that depend on where guests leave from. They replace the ones above. */
   fares?: Fare[]
-  /** One price for the whole boat, in shillings. It replaces every other price. */
+  /** One price for the whole group, in shillings. It replaces every other price. */
   priceBoat?: number | null
   /** What the price covers, and what it doesn't. Filled in by staff. */
   includes?: string[]
@@ -72,17 +72,17 @@ export const MAX_GUESTS = 20
 export const packages: TourPackage[] = [
   {
     slug: 'wasini-island-day',
-    name: 'Wasini Island Day',
+    name: 'Kisite-Mpunguti Marine Tour',
     category: 'sea',
-    summary: 'Dolphins, the reef, a seafood lunch and the village, all in one day on the boat.',
+    summary: 'A full day at the marine park with snorkelling, diving and meals, and dolphins to look for on the way.',
     description:
-      'Our full day out. We leave Shimoni by boat, look for dolphins on the way to Kisite-Mpunguti Marine Park, stop to snorkel over the reef, then cross to Wasini Island for seafood and a walk through the village.',
+      'Our full day out. We leave Shimoni by boat and look for dolphins on the way to Kisite-Mpunguti Marine Park, where you can snorkel and dive over the reef. Then we cross to Wasini Island for a seafood lunch and a walk through the village. Tell us when you book if you want to dive.',
     image: '/images/beach.webp',
     imageAlt: 'The black-hulled Dolphin I pulled up on white sand beside turquoise water',
     stops: [
       { title: 'Board at Shimoni', text: 'Meet the crew, pick a life jacket and find a seat in the shade.' },
       { title: 'Look for dolphins', text: 'We cruise the channel slowly and keep our distance when we find them.' },
-      { title: 'Snorkel at Kisite', text: 'Down the ladder and over the coral in the marine park.' },
+      { title: 'Snorkel and dive at Kisite', text: 'Down the ladder and over the coral in the marine park.' },
       { title: 'Lunch on Wasini', text: 'A seafood lunch on the island.' },
       { title: 'Walk the village', text: 'Meet the people who live here before the ride back.' },
     ],
@@ -94,6 +94,7 @@ export const packages: TourPackage[] = [
       { from: 'Ukunda / Diani', citizen: 6000, foreigner: 90 },
       { from: 'Mombasa', citizen: 7000, foreigner: 110 },
     ],
+    includes: ['The boat trip to the marine park', 'Snorkelling', 'Diving', 'Meals'],
     usesBoat: true,
     sw: swahili['wasini-island-day'],
   },

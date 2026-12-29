@@ -73,8 +73,11 @@ template
       <div class="wd-wrap wd-boat">
         <div>
           <h2 class="wd-h2">{{ t("What it costs") }}</h2>
-          <p class="wd-lead">{{ t("The price of {trip} depends on where you start.", { trip: priced.name }) }}</p>
+          <p class="wd-lead">{{ t("Prices for the {trip} depend on where you start.", { trip: priced.name }) }}</p>
           <PriceTable fares="{{ priced.fares }}" />
+{{#if priced.includes?.length}}
+          <p class="mt-5"><strong>{{ t("The price includes") }}:</strong> {{ priced.includes.join(" · ") }}</p>
+{{/if}}
           <div class="flex flex-wrap gap-3 mt-8">
             <a href="{{ `/book?package=${priced.slug}` }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ t("Book a seat") }}</a>
 {{#if whole}}
@@ -112,7 +115,7 @@ template
     <section id="day" class="wd-section wd-day">
       <div class="wd-wrap">
         <h2 class="wd-h2">{{ t("How the full day goes") }}</h2>
-        <p class="wd-lead">{{ t("This is the Wasini Island Day. The sea has a say too, so the crew may change the order.") }}</p>
+        <p class="wd-lead">{{ t("This is the Kisite-Mpunguti Marine Tour. The sea has a say too, so the crew may change the order.") }}</p>
         <ol class="wd-route wd-route-across">
 {{#each stop in stops}}
           <li>

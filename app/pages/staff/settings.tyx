@@ -61,7 +61,7 @@ action
 
   priceLine(p) {
     if p.priceBoat {
-      return "KES " + p.priceBoat.toLocaleString("en-KE") + " for the whole boat"
+      return "KES " + p.priceBoat.toLocaleString("en-KE") + " for the whole group"
     }
     if p.fares?.length > 0 {
       return p.fares.map(f => `${f.from}: ${f.citizen ? "KES " + f.citizen.toLocaleString("en-KE") : "no citizen price"}, ${f.foreigner ? "US$" + f.foreigner : "no foreigner price"}`).join(". ")
@@ -306,7 +306,7 @@ template
 {{/if}}
           </fieldset>
           <div class="wd-field sm:col-span-2">
-            <label for="t-priceBoat" class="tx-label">Price for the whole boat, in KES (optional)</label>
+            <label for="t-priceBoat" class="tx-label">Price for the whole group, in KES (optional)</label>
             <input id="t-priceBoat" type="number" min="1" class="tx-input" value="{{ draft.priceBoat }}" oninput="{{ setDraft('priceBoat', event.target.value) }}" />
             <p class="text-sm text-muted mt-1.5">For private tours. It replaces every other price of this trip.</p>
 {{#if errors.priceBoat}}

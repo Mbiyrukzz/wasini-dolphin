@@ -49,6 +49,15 @@ test('citizens pay shillings and foreigners are quoted dollars, by place', async
   assert.deepEqual(await book({ children: 1, resident: true }), [null, null, 1])
 })
 
+test('the marine tour says what its price covers, in both languages', async () => {
+  const tour = async (lang: string) => (await client.get(`/api/public/packages/wasini-island-day?lang=${lang}`)).data
+  const [en, sw] = [await tour('en'), await tour('sw')]
+  assert.equal(en.name, 'Kisite-Mpunguti Marine Tour')
+  for (const item of ['Snorkelling', 'Diving', 'Meals']) assert.ok(en.includes.includes(item), item)
+  assert.equal(sw.includes.length, en.includes.length)
+  assert.notDeepEqual(sw.includes, en.includes)
+})
+
 test('a private tour costs the same for any group', async () => {
   assert.deepEqual(await book({ package: 'private-tour', adults: 1, resident: true }), [30000, null, 0])
   assert.deepEqual(await book({ package: 'private-tour', adults: 6, children: 3, departure: 'Mombasa' }), [30000, null, 0])
