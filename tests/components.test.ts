@@ -11,7 +11,7 @@ const api = { 'GET /api/public/catalogue': catalogue }
 
 async function fillIn(view: Awaited<ReturnType<typeof render>>) {
   await view.select('#b-trip', 'kisite-snorkelling')
-  await view.select('#b-from', 'Diani Beach')
+  await view.select('#b-from', 'Ukunda / Diani')
   await view.type('#b-date', '2027-03-04')
   await view.type('#b-phone', '+254700000000')
 }
@@ -49,14 +49,14 @@ test('a booking is sent and its reference shown', async () => {
       'GET /api/me': { id: 1, name: 'Amina' },
       'POST /api/bookings': (req: { body: Record<string, unknown> }) => {
         sent = req.body
-        return respond(201, { reference: 'WD1-ABC234', phone: '+254700000000', package_name: 'Kisite Snorkelling', trip_date: '2027-03-04', departure: 'Diani Beach' })
+        return respond(201, { reference: 'WD1-ABC234', phone: '+254700000000', package_name: 'Kisite Snorkelling', trip_date: '2027-03-04', departure: 'Ukunda / Diani' })
       },
     },
   })
   assert.equal(view.get<HTMLSelectElement>('#b-trip').value, 'dolphin-watching')
   await fillIn(view)
   await view.submit('form')
-  assert.deepEqual(sent, { locale: 'en', resident: false, package: 'kisite-snorkelling', departure: 'Diani Beach', date: '2027-03-04', adults: 3, children: 0, phone: '+254700000000', notes: '' })
+  assert.deepEqual(sent, { locale: 'en', resident: false, package: 'kisite-snorkelling', departure: 'Ukunda / Diani', date: '2027-03-04', adults: 3, children: 0, phone: '+254700000000', notes: '' })
   assert.match(view.text(), /WD1-ABC234/)
 })
 
@@ -116,7 +116,8 @@ test('the WhatsApp button names the trip and stays away without a number', async
 })
 
 test('staff edit a price and the business details', async () => {
-  const trips = packages.map((p) => ({ ...p, hidden: false }))
+  // A trip with one price for everyone, not one per place.
+  const trips = packages.filter((p) => !p.fares && !p.priceBoat).map((p) => ({ ...p, hidden: false }))
   const site = { phone: '', whatsapp: '', email: '', instagram: '', facebook: '', googleReviews: '', tripadvisor: '', seats: null, depositPercent: 0, reviews: [] }
   const sent: Record<string, any> = {}
   const view = await render('app/pages/staff/settings.tyx', {

@@ -14,7 +14,7 @@ state
   ready: false
   denied: false
   today: ""
-  form: { package: "", departure: "", date: "", adults: 2, children: 0, name: "", phone: "", email: "", total_price: "", notes: "", locale: "en" }
+  form: { package: "", departure: "", date: "", adults: 2, children: 0, name: "", phone: "", email: "", total_price: "", notes: "", locale: "en", resident: false }
   touched: false
   errors: {}
   error: ""
@@ -23,6 +23,11 @@ state
   made: null
 
 computed
+  hasLocal() {
+    const p = this.trip()
+    return not p?.priceBoat and (p?.fares?.length > 0 or not not p?.priceAdultResident)
+  }
+
   whatsappLink() {
     // wa.me needs the country code: a number starting with 0 is Kenyan.
     if not this.made {
@@ -47,14 +52,31 @@ action
     }
   }
 
+  trip() {
+    return (this.catalogue.data?.packages ?? []).find(x => x.slug is this.form.package)
+  }
+
   suggest() {
-    // Our normal price, until someone types another one.
-    const p = (this.catalogue.data?.packages ?? []).find(x => x.slug is this.form.package)
+    // Our normal price in shillings, until someone types another one.
+    const p = this.trip()
     const kids = Number(this.form.children) or 0
-    if not p?.priceAdult or (kids > 0 and not p.priceChild) {
+    const adults = Number(this.form.adults) or 0
+    if p?.priceBoat {
+      return p.priceBoat
+    }
+    if p?.fares?.length > 0 {
+      const fare = p.fares.find(f => f.from is this.form.departure)
+      const rate = this.form.resident ? 1 : (this.catalogue.data?.site?.usdRate ?? 0)
+      const each = (this.form.resident ? fare?.citizen : fare?.foreigner) ?? 0
+      return each and rate and kids is 0 ? Math.round(each * rate * adults) : ""
+    }
+    const local = this.form.resident and p?.priceAdultResident
+    const adult = local ? p.priceAdultResident : p?.priceAdult
+    const child = local ? p.priceChildResident : p?.priceChild
+    if not adult or (kids > 0 and not child) {
       return ""
     }
-    return p.priceAdult * (Number(this.form.adults) or 0) + (p.priceChild ?? 0) * kids
+    return adult * adults + (child ?? 0) * kids
   }
 
   another() {
@@ -72,7 +94,7 @@ action
     this.errors = {}
     this.error = ""
     const price = String(this.form.total_price).trim()
-    const body = { ...this.form, adults: Number(this.form.adults), children: Number(this.form.children), total_price: price is "" ? null : Number(price), overbook: this.full }
+    const body = { ...this.form, adults: Number(this.form.adults), children: Number(this.form.children), total_price: price is "" ? null : Number(price), resident: this.form.resident and this.hasLocal, overbook: this.full }
     if this.form.email.trim() is "" {
       body.email = null
     }
@@ -199,6 +221,9 @@ template
           <option value="sw">Kiswahili</option>
         </select>
       </div>
+{{#if hasLocal}}
+      <label class="sm:col-span-2 flex items-center gap-3"><input id="n-resident" type="checkbox" class="tx-check" checked="{{ form.resident }}" onchange="{{ set('resident', event.target.checked) }}" /> They pay the citizen or resident price</label>
+{{/if}}
       <div class="wd-field sm:col-span-2">
         <label for="n-price" class="tx-label">Total price for the group, in KES</label>
         <input id="n-price" type="number" min="0" step="1" class="tx-input" value="{{ form.total_price }}" oninput="{{ set('total_price', event.target.value) }}" />

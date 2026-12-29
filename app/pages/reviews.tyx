@@ -1,0 +1,158 @@
+page ReviewsPage
+
+import ReviewList from "./components/ReviewList"
+import { IconCheckCircle } from "tylix-icons"
+
+title "{{ t('Guest reviews') }} | Wasini Dolphin One"
+
+head
+  <meta name="description" content="{{ t('What guests say about their day with Wasini Dolphin One, and a place to add your own review.') }}">
+  <link rel="canonical" href="{{ (catalogue.data?.origin ?? '') + '/reviews' }}">
+  <meta property="og:site_name" content="Wasini Dolphin One">
+  <meta property="og:title" content="{{ t('Guest reviews') }}">
+  <meta property="og:url" content="{{ (catalogue.data?.origin ?? '') + '/reviews' }}">
+  <meta property="og:image" content="{{ (catalogue.data?.origin ?? '') + '/images/share.jpg' }}">
+
+load
+  reviews: GET "/api/public/reviews"
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
+
+state
+  name: ""
+  email: ""
+  rating: ""
+  body: ""
+  website: ""
+  errors: {}
+  error: ""
+  sending: false
+  sent: false
+
+computed
+  links() {
+    const site = this.catalogue.data?.site ?? {}
+    const list = []
+    if site.googleReviews {
+      list.push({ label: t("Read our reviews on Google"), href: site.googleReviews })
+    }
+    if site.tripadvisor {
+      list.push({ label: t("Read our reviews on Tripadvisor"), href: site.tripadvisor })
+    }
+    return list
+  }
+
+action
+  check() {
+    const found: Record<string, string[]> = {}
+    if not this.rating {
+      found.rating = [t("Choose how many stars.")]
+    }
+    if this.body.trim() is "" {
+      found.body = [t("Write your review.")]
+    }
+    if this.name.trim() is "" {
+      found.name = [t("Enter your name.")]
+    }
+    if this.email.trim() is "" {
+      found.email = [t("Enter your email address.")]
+    }
+    return found
+  }
+
+  async send() {
+    if this.sending {
+      return null
+    }
+    this.error = ""
+    this.errors = this.check()
+    if Object.keys(this.errors).length > 0 {
+      return null
+    }
+    this.sending = true
+    const result = await useApi("/api/public/reviews", { method: "POST", body: { name: this.name, email: this.email, rating: Number(this.rating), body: this.body, website: this.website, locale: getLocale() } })
+    if result.ok {
+      this.sent = true
+    } else if result.status is 422 {
+      this.errors = result.data?.errors ?? {}
+      this.error = t("Check the highlighted fields.")
+    } else {
+      this.error = result.error ?? t("That didn’t work. Check your connection and try again.")
+    }
+    this.sending = false
+  }
+
+template
+  <div class="wd-wrap py-12 md:py-16">
+    <h1 class="wd-h2">{{ t("What guests say") }}</h1>
+{{#if (reviews.data ?? []).length > 0}}
+    <ReviewList reviews="{{ reviews.data }}" />
+{{#else}}
+    <p class="wd-lead mb-8">{{ t("There are no reviews here yet. If you have been out with us, yours can be the first.") }}</p>
+{{/if}}
+{{#each l in links}}
+    <a class="tx-link mr-6" href="{{ l.href }}" target="_blank" rel="noopener">{{ l.label }}</a>
+{{/each}}
+
+    <div class="wd-book mt-12">
+      <section aria-labelledby="write">
+        <h2 id="write" class="text-2xl">{{ t("Write a review") }}</h2>
+{{#if sent}}
+        <div class="mt-6" role="status">
+          <IconCheckCircle class="w-10 h-10 text-mint mb-4" />
+          <p class="wd-lead">{{ t("Thank you, {name}. We read every review before it appears here.", { name: name }) }}</p>
+        </div>
+{{#else}}
+        <p class="text-soft mt-2 mb-6">{{ t("Tell others about your day. We show your name, never your email address.") }}</p>
+        <form onsubmit.prevent="{{ send() }}" novalidate class="grid sm:grid-cols-2 gap-5">
+          <div class="wd-field sm:col-span-2">
+            <label for="r-rating" class="tx-label">{{ t("Your rating") }}</label>
+            <select id="r-rating" class="tx-input" bind:value="{{ rating }}" aria-invalid="{{ errors.rating ? 'true' : 'false' }}">
+              <option value="">{{ t("Choose") }}</option>
+              <option value="5">★★★★★ {{ t("Excellent") }}</option>
+              <option value="4">★★★★ {{ t("Good") }}</option>
+              <option value="3">★★★ {{ t("Okay") }}</option>
+              <option value="2">★★ {{ t("Poor") }}</option>
+              <option value="1">★ {{ t("Bad") }}</option>
+            </select>
+{{#if errors.rating}}
+            <p class="wd-error" role="alert">{{ errors.rating?.[0] }}</p>
+{{/if}}
+          </div>
+          <div class="wd-field sm:col-span-2">
+            <label for="r-body" class="tx-label">{{ t("Your review") }}</label>
+            <textarea id="r-body" rows="5" maxlength="1500" class="tx-input" bind:value="{{ body }}" aria-invalid="{{ errors.body ? 'true' : 'false' }}"></textarea>
+{{#if errors.body}}
+            <p class="wd-error" role="alert">{{ errors.body?.[0] }}</p>
+{{/if}}
+          </div>
+          <div class="wd-field">
+            <label for="r-name" class="tx-label">{{ t("Your name") }}</label>
+            <input id="r-name" type="text" autocomplete="name" maxlength="80" class="tx-input" bind:value="{{ name }}" aria-invalid="{{ errors.name ? 'true' : 'false' }}" />
+{{#if errors.name}}
+            <p class="wd-error" role="alert">{{ errors.name?.[0] }}</p>
+{{/if}}
+          </div>
+          <div class="wd-field">
+            <label for="r-email" class="tx-label">{{ t("Email") }}</label>
+            <input id="r-email" type="email" autocomplete="email" class="tx-input" bind:value="{{ email }}" aria-invalid="{{ errors.email ? 'true' : 'false' }}" />
+{{#if errors.email}}
+            <p class="wd-error" role="alert">{{ errors.email?.[0] }}</p>
+{{/if}}
+          </div>
+          <div class="wd-trap" aria-hidden="true">
+            <label for="r-website">Website</label>
+            <input id="r-website" type="text" tabindex="-1" autocomplete="off" bind:value="{{ website }}" />
+          </div>
+          <div class="sm:col-span-2">
+{{#if error}}
+            <p class="tx-alert tx-alert-error" role="alert">{{ error }}</p>
+{{/if}}
+            <button type="submit" disabled="{{ sending }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ sending ? t("Sending…") : t("Send review") }}</button>
+            <p class="text-sm text-muted mt-4"><a class="tx-link" href="/privacy">{{ t("How we use your details") }}</a></p>
+          </div>
+        </form>
+{{/if}}
+      </section>
+      <img src="/images/on-board.webp" alt="{{ t('Two guests relaxing on the benches under the canopy, with cups and plates on a cool box between them') }}" class="wd-photo" width="960" height="1280" loading="lazy" />
+    </div>
+  </div>

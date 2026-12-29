@@ -68,7 +68,7 @@ export class DeskController {
       total_price: Number(body.total_price),
       status: 'confirmed',
       source: 'staff',
-      resident: 0,
+      resident: body.resident === true ? 1 : 0,
       reminded: 0,
       thanked: 0,
     })) as unknown as BookingAttributes

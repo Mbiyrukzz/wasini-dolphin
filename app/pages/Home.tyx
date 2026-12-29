@@ -2,6 +2,8 @@ page Home
 
 import Hero from "./components/Hero"
 import TripGrid from "./components/TripGrid"
+import PriceTable from "./components/PriceTable"
+import ReviewList from "./components/ReviewList"
 import { IconCheck } from "tylix-icons"
 
 title "Wasini Dolphin One | {{ t('Wasini Island boat trips and dolphin watching') }}"
@@ -23,6 +25,15 @@ load
 computed
   packages() {
     return this.catalogue.data?.packages ?? []
+  }
+
+  priced() {
+    // The trip whose price depends on the place guests leave from.
+    return this.packages.find(p => p.fares?.length > 0) ?? null
+  }
+
+  whole() {
+    return this.packages.find(p => p.priceBoat) ?? null
   }
 
   stops() {
@@ -57,12 +68,32 @@ template
 
     <TripGrid packages="{{ packages }}" />
 
+{{#if priced}}
+    <section id="prices" class="wd-section" style="padding-top:0">
+      <div class="wd-wrap wd-boat">
+        <div>
+          <h2 class="wd-h2">{{ t("What it costs") }}</h2>
+          <p class="wd-lead">{{ t("The price of {trip} depends on where you start.", { trip: priced.name }) }}</p>
+          <PriceTable fares="{{ priced.fares }}" />
+          <div class="flex flex-wrap gap-3 mt-8">
+            <a href="{{ `/book?package=${priced.slug}` }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ t("Book a seat") }}</a>
+{{#if whole}}
+            <a href="{{ `/packages/${whole.slug}` }}" class="tx-btn tx-btn-outline wd-btn-lg">{{ whole.name }}: KES {{ whole.priceBoat.toLocaleString("en-KE") }}</a>
+{{/if}}
+          </div>
+        </div>
+        <img src="/images/under-canopy.webp" alt="{{ t('View over the bow from under the canopy, with blue water and the green shore ahead') }}" class="wd-photo" width="960" height="1280" loading="lazy" />
+      </div>
+    </section>
+
+{{/if}}
     <section id="boat" class="wd-section" style="padding-top:0">
       <div class="wd-wrap wd-boat">
         <div class="wd-collage">
           <img src="/images/wade-in.webp" alt="{{ t('Guests swimming beside the boat, its bow painted with blue and white scrollwork') }}" loading="lazy" />
           <img src="/images/hull.webp" alt="{{ t('The name Dolphin I painted in white on the black hull') }}" loading="lazy" />
           <img src="/images/painted-dolphin.webp" alt="{{ t('Guests in life jackets above the blue dolphin painted on the hull') }}" loading="lazy" />
+          <img src="/images/deck.webp" alt="{{ t('The wooden deck, looking back to the canopy over the benches') }}" loading="lazy" />
         </div>
         <div>
           <h2 class="wd-h2">{{ t("You’ll know her by the paint") }}</h2>
@@ -98,14 +129,8 @@ template
     <section class="wd-section">
       <div class="wd-wrap">
         <h2 class="wd-h2">{{ t("What guests say") }}</h2>
-        <div class="wd-reviews">
-{{#each r in reviews}}
-          <figure>
-            <blockquote>{{ r.text }}</blockquote>
-            <figcaption>{{ r.name }}</figcaption>
-          </figure>
-{{/each}}
-        </div>
+        <ReviewList reviews="{{ reviews }}" />
+        <a class="tx-link mr-6" href="/reviews">{{ t("All reviews") }}</a>
 {{#each l in reviewLinks}}
         <a class="tx-link mr-6" href="{{ l.href }}" target="_blank" rel="noopener">{{ l.label }}</a>
 {{/each}}

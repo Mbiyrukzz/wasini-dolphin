@@ -17,6 +17,19 @@ export const swahili: Record<string, TripText> = {
     ],
     bring: ['Nguo za kuogelea na taulo', 'Mafuta ya kujikinga na jua na kofia', 'Viatu vya kutembea', 'Mfuko usioingiza maji kwa simu yako'],
   },
+  'private-tour': {
+    name: 'Safari ya Faragha',
+    summary: 'Boti na wahudumu wake kwa kikundi chako tu, kwa bei moja kwa wote.',
+    description:
+      'Siku yako mwenyewe baharini, bila wageni wengine botini. Tuambie unachopenda unapoweka nafasi, kama vile kutafuta pomboo, kuogelea Kisite au kusimama Wasini, na tutapanga siku pamoja nawe.',
+    imageAlt: 'Wageni wawili wakila kiamsha kinywa kwenye viti vyenye mito chini ya kivuli cha boti, karibu na ufuo wa kijani',
+    stops: [
+      { title: 'Panga nasi', text: 'Tuambie nani anakuja na mnataka kuona nini. Tunathibitisha mpango kabla ya safari.' },
+      { title: 'Panda na kikundi chako', text: 'Kutana na wahudumu, vaa jaketi la kuokoa maisha na ukae unapopenda.' },
+      { title: 'Nenda kwa mwendo wako', text: 'Pomboo, matumbawe au kisiwa, kwa mpangilio unaokufaa wewe na bahari.' },
+    ],
+    bring: ['Nguo za kuogelea na taulo', 'Mafuta ya kujikinga na jua na kofia', 'Muziki au vitafunio, ukipenda'],
+  },
   'dolphin-watching': {
     name: 'Kutazama Pomboo',
     summary: 'Safari ya utulivu baharini yenye kazi moja: kuwatafuta pomboo.',

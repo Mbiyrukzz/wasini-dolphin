@@ -37,6 +37,7 @@ state
     { key: "priceAdultResident", label: "Resident price per adult (optional)" },
     { key: "priceChildResident", label: "Resident price per child (optional)" }
   ]
+  departures: []
   photo: null
   rateFields: [
     { key: "usdRate", label: "Shillings for 1 US dollar" },
@@ -59,6 +60,12 @@ action
   }
 
   priceLine(p) {
+    if p.priceBoat {
+      return "KES " + p.priceBoat.toLocaleString("en-KE") + " for the whole boat"
+    }
+    if p.fares?.length > 0 {
+      return p.fares.map(f => `${f.from}: ${f.citizen ? "KES " + f.citizen.toLocaleString("en-KE") : "no citizen price"}, ${f.foreigner ? "US$" + f.foreigner : "no foreigner price"}`).join(". ")
+    }
     const adult = p.priceAdult ? "KES " + p.priceAdult.toLocaleString("en-KE") + " per adult" : "No price yet"
     return p.priceChild ? adult + ", KES " + p.priceChild.toLocaleString("en-KE") + " per child" : adult
   }
@@ -74,7 +81,12 @@ action
       includes: (p.includes ?? []).join("\n"), excludes: (p.excludes ?? []).join("\n"),
       includesSw: (p.sw.includes ?? []).join("\n"), excludesSw: (p.sw.excludes ?? []).join("\n"),
       priceAdult: p.priceAdult ?? "", priceChild: p.priceChild ?? "",
-      priceAdultResident: p.priceAdultResident ?? "", priceChildResident: p.priceChildResident ?? "", hidden: p.hidden
+      priceAdultResident: p.priceAdultResident ?? "", priceChildResident: p.priceChildResident ?? "", hidden: p.hidden,
+      priceBoat: p.priceBoat ?? "",
+      fares: this.departures.map(from => {
+        const fare = (p.fares ?? []).find(f => f.from is from)
+        return { from: from, citizen: fare?.citizen ?? "", foreigner: fare?.foreigner ?? "" }
+      })
     }
   }
 
@@ -85,6 +97,10 @@ action
 
   setDraft(key, value) {
     this.draft = { ...this.draft, [key]: value }
+  }
+
+  setFare(from, key, value) {
+    this.setDraft("fares", this.draft.fares.map(f => f.from is from ? { ...f, [key]: value } : f))
   }
 
   setSite(key, value) {
@@ -156,7 +172,7 @@ action
     }
     this.saving = true
     this.errors = {}
-    const body = { ...this.draft, priceAdult: this.whole(this.draft.priceAdult), priceChild: this.whole(this.draft.priceChild), priceAdultResident: this.whole(this.draft.priceAdultResident), priceChildResident: this.whole(this.draft.priceChildResident) }
+    const body = { ...this.draft, priceAdult: this.whole(this.draft.priceAdult), priceChild: this.whole(this.draft.priceChild), priceAdultResident: this.whole(this.draft.priceAdultResident), priceChildResident: this.whole(this.draft.priceChildResident), priceBoat: this.whole(this.draft.priceBoat), fares: this.draft.fares.map(f => ({ from: f.from, citizen: this.whole(f.citizen), foreigner: this.whole(f.foreigner) })) }
     const result = await useApi(`/api/staff/settings/trips/${this.openSlug}`, { method: "PUT", body: body })
     if result.ok {
       this.trips = this.trips.map(p => p.slug is result.data.slug ? result.data : p)
@@ -196,6 +212,7 @@ onMount
       this.trips = result.data.trips
       this.site = { ...result.data.site, seats: result.data.site.seats ?? "" }
       this.mpesa = result.data.mpesa
+      this.departures = result.data.departures ?? []
     } else if result.status is 403 {
       this.denied = true
     } else {
@@ -269,6 +286,33 @@ template
 {{/if}}
           </div>
 {{/each}}
+          <fieldset class="sm:col-span-2 border-0 p-0 m-0 grid gap-3">
+            <legend class="font-semibold p-0">Prices by place (optional)</legend>
+            <p class="text-sm text-muted">Per adult. If you fill any of these in, they replace the prices above.</p>
+{{#each f in draft.fares}}
+            <div class="grid grid-cols-2 gap-4">
+              <div class="wd-field">
+                <label for="{{ 't-citizen-' + f.from }}" class="tx-label">{{ f.from }}, citizens, in KES</label>
+                <input id="{{ 't-citizen-' + f.from }}" type="number" min="1" class="tx-input" value="{{ f.citizen }}" oninput="{{ setFare(f.from, 'citizen', event.target.value) }}" />
+              </div>
+              <div class="wd-field">
+                <label for="{{ 't-foreigner-' + f.from }}" class="tx-label">{{ f.from }}, foreigners, in US$</label>
+                <input id="{{ 't-foreigner-' + f.from }}" type="number" min="1" class="tx-input" value="{{ f.foreigner }}" oninput="{{ setFare(f.from, 'foreigner', event.target.value) }}" />
+              </div>
+            </div>
+{{/each}}
+{{#if errors.fares}}
+            <p class="wd-error" role="alert">{{ errors.fares?.[0] }}</p>
+{{/if}}
+          </fieldset>
+          <div class="wd-field sm:col-span-2">
+            <label for="t-priceBoat" class="tx-label">Price for the whole boat, in KES (optional)</label>
+            <input id="t-priceBoat" type="number" min="1" class="tx-input" value="{{ draft.priceBoat }}" oninput="{{ setDraft('priceBoat', event.target.value) }}" />
+            <p class="text-sm text-muted mt-1.5">For private tours. It replaces every other price of this trip.</p>
+{{#if errors.priceBoat}}
+            <p class="wd-error" role="alert">{{ errors.priceBoat?.[0] }}</p>
+{{/if}}
+          </div>
 {{#each f in tripFields}}
           <div class="wd-field sm:col-span-2">
             <label for="{{ 't-' + f.key }}" class="tx-label">{{ f.label }}</label>
@@ -329,8 +373,8 @@ template
 {{/each}}
 
       <div class="sm:col-span-2 mt-4">
-        <h3 class="text-lg">Guest reviews on the home page</h3>
-        <p class="text-soft mt-1 mb-4">Only add words a real guest wrote, and ask them first.</p>
+        <h3 class="text-lg">Guest reviews you add yourself</h3>
+        <p class="text-soft mt-1 mb-4">Only add words a real guest wrote, and ask them first. Reviews guests send on the website are on the Messages page.</p>
 {{#each r, i in site.reviews}}
         <div class="grid sm:grid-cols-3 gap-3 mb-4 items-start">
           <input type="text" class="tx-input" style="margin:0" placeholder="Guest’s name" aria-label="{{ 'Name for review ' + (i + 1) }}" value="{{ r.name }}" oninput="{{ setReview(i, 'name', event.target.value) }}" />

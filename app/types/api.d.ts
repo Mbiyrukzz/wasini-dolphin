@@ -254,6 +254,13 @@ export interface ApiRoutes {
     response: unknown
     auth: false
   }
+  "POST /api/public/messages": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
   "POST /api/public/mpesa/:id/:key": {
     params: { id: string | number; key: string | number }
     query: Record<string, string | number | boolean | undefined>
@@ -265,6 +272,20 @@ export interface ApiRoutes {
     params: { slug: string | number }
     query: Record<string, string | number | boolean | undefined>
     body: undefined
+    response: unknown
+    auth: false
+  }
+  "GET /api/public/reviews": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
+  "POST /api/public/reviews": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
     response: unknown
     auth: false
   }
@@ -373,6 +394,41 @@ export interface ApiRoutes {
     response: unknown
     auth: true
   }
+  "GET /api/staff/inbox": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "DELETE /api/staff/messages/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "POST /api/staff/messages/:id/answered": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "DELETE /api/staff/reviews/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "POST /api/staff/reviews/:id/publish": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
   "GET /api/staff/settings": {
     params: Record<string, never>
     query: Record<string, string | number | boolean | undefined>
@@ -461,8 +517,13 @@ export interface RouteClient {
     bookings(body?: ApiRoutes["POST /api/public/bookings"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/bookings"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/bookings"]['response']>>
     card(body?: ApiRoutes["POST /api/public/card"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/card"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/card"]['response']>>
     catalogue(options?: RouteOptions<ApiRoutes["GET /api/public/catalogue"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/catalogue"]['response']>>
+    messages(body?: ApiRoutes["POST /api/public/messages"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/messages"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/messages"]['response']>>
     mpesa(params: ApiRoutes["POST /api/public/mpesa/:id/:key"]['params'], body?: ApiRoutes["POST /api/public/mpesa/:id/:key"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/mpesa/:id/:key"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/mpesa/:id/:key"]['response']>>
     packages(params: ApiRoutes["GET /api/public/packages/:slug"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/packages/:slug"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/packages/:slug"]['response']>>
+    reviews: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/public/reviews"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/reviews"]['response']>>
+      store(body?: ApiRoutes["POST /api/public/reviews"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/reviews"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/reviews"]['response']>>
+    }
     trips: {
       show(params: ApiRoutes["GET /api/public/trips/:token"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/trips/:token"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/trips/:token"]['response']>>
       cancel(params: ApiRoutes["POST /api/public/trips/:token/cancel"]['params'], body?: ApiRoutes["POST /api/public/trips/:token/cancel"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/trips/:token/cancel"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/trips/:token/cancel"]['response']>>
@@ -485,6 +546,15 @@ export interface RouteClient {
       index(options?: RouteOptions<ApiRoutes["GET /api/staff/closed-days"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/staff/closed-days"]['response']>>
       store(body?: ApiRoutes["POST /api/staff/closed-days"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/closed-days"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/closed-days"]['response']>>
       destroy(params: ApiRoutes["DELETE /api/staff/closed-days/:day"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/staff/closed-days/:day"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/staff/closed-days/:day"]['response']>>
+    }
+    inbox(options?: RouteOptions<ApiRoutes["GET /api/staff/inbox"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/staff/inbox"]['response']>>
+    messages: {
+      destroy(params: ApiRoutes["DELETE /api/staff/messages/:id"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/staff/messages/:id"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/staff/messages/:id"]['response']>>
+      answered(params: ApiRoutes["POST /api/staff/messages/:id/answered"]['params'], body?: ApiRoutes["POST /api/staff/messages/:id/answered"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/messages/:id/answered"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/messages/:id/answered"]['response']>>
+    }
+    reviews: {
+      destroy(params: ApiRoutes["DELETE /api/staff/reviews/:id"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/staff/reviews/:id"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/staff/reviews/:id"]['response']>>
+      publish(params: ApiRoutes["POST /api/staff/reviews/:id/publish"]['params'], body?: ApiRoutes["POST /api/staff/reviews/:id/publish"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/reviews/:id/publish"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/reviews/:id/publish"]['response']>>
     }
     settings: {
       index(options?: RouteOptions<ApiRoutes["GET /api/staff/settings"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/staff/settings"]['response']>>

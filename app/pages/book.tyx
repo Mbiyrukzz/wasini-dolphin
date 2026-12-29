@@ -33,6 +33,38 @@ computed
     return (this.catalogue.data?.packages ?? []).find(p => p.slug is this.trip) ?? null
   }
 
+  localPrice() {
+    // The words for the box that asks for the citizen or resident price.
+    const p = this.selected
+    if not p or p.priceBoat {
+      return ""
+    }
+    if p.fares?.length > 0 {
+      return t("We are all Kenyan citizens (citizen price)")
+    }
+    return p.priceAdultResident ? t("We all live in Kenya (resident price)") : ""
+  }
+
+  price() {
+    const p = this.selected
+    if p?.priceBoat {
+      return "KES " + p.priceBoat.toLocaleString("en-KE")
+    }
+    if p?.fares?.length > 0 {
+      if not this.departure {
+        return t("Depends on where you start")
+      }
+      const fare = p.fares.find(f => f.from is this.departure)
+      const each = this.resident ? fare?.citizen : fare?.foreigner
+      if not each or Number(this.children) > 0 {
+        return t("Confirmed on request")
+      }
+      const sum = each * (Number(this.adults) or 0)
+      return this.resident ? "KES " + sum.toLocaleString("en-KE") : "US$" + sum.toLocaleString("en-US")
+    }
+    return this.total is null ? t("Confirmed on request") : "KES " + this.total.toLocaleString("en-KE")
+  }
+
   total() {
     const p = this.selected
     const kids = Number(this.children) or 0
@@ -71,7 +103,7 @@ action
       phone: this.phone,
       notes: this.notes,
       locale: getLocale(),
-      resident: this.resident and not not this.selected?.priceAdultResident,
+      resident: this.resident and this.localPrice is not "",
       ...(Auth.user ? {} : { name: this.name, email: this.email })
     }
   }
@@ -231,8 +263,8 @@ template
 {{/if}}
         </div>
 
-{{#if selected?.priceAdultResident}}
-        <label class="sm:col-span-2 flex items-center gap-3"><input id="b-resident" type="checkbox" class="tx-check" checked="{{ resident }}" onchange="{{ setResident(event.target.checked) }}" /> {{ t("We all live in Kenya (resident price)") }}</label>
+{{#if localPrice}}
+        <label class="sm:col-span-2 flex items-center gap-3"><input id="b-resident" type="checkbox" class="tx-check" checked="{{ resident }}" onchange="{{ setResident(event.target.checked) }}" /> {{ localPrice }}</label>
 {{/if}}
 {{#if not Auth.user}}
         <div class="wd-field">
@@ -287,7 +319,7 @@ template
             <dt>{{ t("Leaving from") }}</dt><dd>{{ departure or t("Not chosen yet") }}</dd>
             <dt>{{ t("Date") }}</dt><dd>{{ formatDay(date) }}</dd>
             <dt>{{ t("Guests") }}</dt><dd>{{ (Number(adults) or 0) + (Number(children) or 0) }}</dd>
-            <dt>{{ t("Price") }}</dt><dd>{{ total is null ? t("Confirmed on request") : "KES " + total.toLocaleString("en-KE") }}</dd>
+            <dt>{{ t("Price") }}</dt><dd>{{ price }}</dd>
           </dl>
         </div>
       </aside>

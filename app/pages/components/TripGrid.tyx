@@ -30,11 +30,28 @@ action
   }
 
   price(p) {
+    if p.priceBoat {
+      return t("KES {price} for the whole boat", { price: p.priceBoat.toLocaleString("en-KE") })
+    }
+    // The lowest price in each currency.
+    const lowest = (key) => Math.min(...(p.fares ?? []).map(f => f[key]).filter(Boolean))
+    const parts = []
+    if lowest("citizen") < Infinity {
+      parts.push("KES " + lowest("citizen").toLocaleString("en-KE"))
+    }
+    if lowest("foreigner") < Infinity {
+      parts.push("US$" + lowest("foreigner").toLocaleString("en-US"))
+    }
+    if parts.length > 0 {
+      return t("From {price} per adult", { price: parts.join(" / ") })
+    }
     return p.priceAdult ? t("KES {price} per adult", { price: p.priceAdult.toLocaleString("en-KE") }) : t("Price on request")
   }
 
   cardClass(p) {
-    return this.category is "all" and p.slug is this.packages[0].slug ? "wd-trip wd-trip-wide" : "wd-trip"
+    // A wide first card fills the last row when it would be one short.
+    const wide = this.category is "all" and this.packages.length % 3 is 2 and p.slug is this.packages[0].slug
+    return wide ? "wd-trip wd-trip-wide" : "wd-trip"
   }
 
 template

@@ -1,0 +1,36 @@
+component PriceTable
+
+props
+  fares: any
+
+action
+  kes(amount) {
+    return amount ? "KES " + amount.toLocaleString("en-KE") : t("Price on request")
+  }
+
+  usd(amount) {
+    return amount ? "US$" + amount.toLocaleString("en-US") : t("Price on request")
+  }
+
+template
+  <div>
+    <table class="wd-fares">
+      <thead>
+        <tr>
+          <th scope="col">{{ t("Leaving from") }}</th>
+          <th scope="col">{{ t("Kenyan citizens") }}</th>
+          <th scope="col">{{ t("Foreign visitors") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+{{#each f in fares}}
+        <tr>
+          <th scope="row">{{ f.from }}</th>
+          <td>{{ kes(f.citizen) }}</td>
+          <td>{{ usd(f.foreigner) }}</td>
+        </tr>
+{{/each}}
+      </tbody>
+    </table>
+    <p class="text-sm text-muted mt-3">{{ t("Prices are per adult. We confirm children’s prices when you book.") }}</p>
+  </div>

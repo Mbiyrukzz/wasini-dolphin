@@ -16,7 +16,7 @@ export interface BookingAttributes {
   thanked: number
   /** 'web', or 'staff' for one taken by phone or in person. */
   source: 'web' | 'staff'
-  /** 1 when booked at the price for residents of Kenya. */
+  /** 1 when booked at the price for citizens or residents of Kenya. */
   resident: number
   reference: string
   package_slug: string
@@ -30,7 +30,10 @@ export interface BookingAttributes {
   children: number
   phone: string
   notes: string | null
+  /** In shillings. null until it is known. */
   total_price: number | null
+  /** What a foreign guest was quoted, in US dollars. Staff set total_price when they confirm. */
+  quote_usd: number | null
   status: BookingStatus
   /** What staff told the guest: meeting place, time, or why not. */
   staff_note: string | null
@@ -53,6 +56,7 @@ export class Booking extends Model {
     'phone',
     'notes',
     'total_price',
+    'quote_usd',
     'status',
     'staff_note',
     'guest_name',

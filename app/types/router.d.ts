@@ -13,16 +13,22 @@ interface TylixPages {
   "book": { path: "/book"; params: {}; search: {} }
   /** app/pages/cancellation.tyx */
   "cancellation": { path: "/cancellation"; params: {}; search: {} }
+  /** app/pages/contact.tyx */
+  "contact": { path: "/contact"; params: {}; search: {} }
   /** app/pages/forgot-password.tyx */
   "forgot-password": { path: "/forgot-password"; params: {}; search: {} }
   /** app/pages/privacy.tyx */
   "privacy": { path: "/privacy"; params: {}; search: {} }
   /** app/pages/reset-password.tyx */
   "reset-password": { path: "/reset-password"; params: {}; search: {} }
+  /** app/pages/reviews.tyx */
+  "reviews": { path: "/reviews"; params: {}; search: {} }
   /** app/pages/staff/dates.tyx */
   "staff.dates": { path: "/staff/dates"; params: {}; search: {} }
   /** app/pages/staff/day.tyx */
   "staff.day": { path: "/staff/day"; params: {}; search: {} }
+  /** app/pages/staff/messages.tyx */
+  "staff.messages": { path: "/staff/messages"; params: {}; search: {} }
   /** app/pages/staff/new.tyx */
   "staff.new": { path: "/staff/new"; params: {}; search: {} }
   /** app/pages/staff/settings.tyx */

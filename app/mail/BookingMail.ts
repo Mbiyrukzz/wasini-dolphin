@@ -4,7 +4,7 @@ import { packages } from '../data/packages.js'
 import type { Site } from '../data/site.js'
 import type { BookingAttributes } from '../models/Booking.js'
 import { getSite } from '../services/Catalogue.js'
-import { dayText, say } from '../services/Say.js'
+import { dayText, priceText, say } from '../services/Say.js'
 import { guestOf, tripName, tripUrl } from '../services/Trips.js'
 
 type GuestKind = 'received' | 'confirm' | 'decline' | 'cancel' | 'paid' | 'reminder' | 'move' | 'thanks'
@@ -65,7 +65,7 @@ class BookingMail extends Mailable {
       [tr('Leaving from'), b.departure],
       [tr('Adults'), b.adults],
       [tr('Children'), b.children],
-      [tr('Price'), b.total_price == null ? tr('To be confirmed') : `KES ${money(b.total_price)}`],
+      [tr('Price'), priceText(b) || tr('To be confirmed')],
     ]
     // Only the office gets what was typed freely: the guest's address isn't
     // checked, so our mail must not carry a stranger's message to it.

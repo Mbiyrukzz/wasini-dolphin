@@ -1,4 +1,5 @@
 import { validate, required, nullable, isArray, isBoolean, isEmail, isInteger, isNumber, isString, matches, max, maxLength, min, withMessage } from '@tylix/shared/validation'
+import { departures, type Fare } from '../data/packages.js'
 import type { Review, Site } from '../data/site.js'
 import type { TripEdit } from '../services/Catalogue.js'
 
@@ -17,15 +18,34 @@ const empty = (value: unknown) => (typeof value === 'string' && value.trim() ===
 const clean = (data: unknown): Record<string, unknown> =>
   Object.fromEntries(Object.entries((data ?? {}) as Record<string, unknown>).map(([k, v]) => [k, empty(v)]))
 
+const fareSchema = { citizen: price, foreigner: [nullable, withMessage(isInteger, 'Enter the price in whole dollars, or leave it empty.'), min(1, 'Enter a price above 0, or leave it empty.'), max(100_000, 'That price is too high.')] }
+
+/** The places with a price, or what is wrong with one of them. */
+function readFares(rows: unknown[]): { fares: Fare[]; problem?: string } {
+  const fares: Fare[] = []
+  for (const item of rows) {
+    const row = clean(item)
+    const from = departures.find((d) => d === row.from)
+    if (!from || fares.some((f) => f.from === from)) return { fares, problem: 'Enter each place once.' }
+    const wrong = Object.values(validate(row, fareSchema).errors as Errors)[0]?.[0]
+    if (wrong) return { fares, problem: `${from}: ${wrong}` }
+    if (row.citizen != null || row.foreigner != null) fares.push({ from, citizen: (row.citizen as number | null) ?? null, foreigner: (row.foreigner as number | null) ?? null })
+  }
+  return { fares }
+}
+
 export function validateTrip(data: unknown): Outcome<TripEdit> {
   const body = clean(data)
   const result = validate(body, {
     name: text('name', 80), summary: text('short text', 200), description: text('description', 1500),
     nameSw: text('Swahili name', 80), summarySw: text('Swahili short text', 200), descriptionSw: text('Swahili description', 1500),
     priceAdult: price, priceChild: price, priceAdultResident: price, priceChildResident: price,
+    fares: [nullable, isArray], priceBoat: price,
     includes: list, excludes: list, includesSw: list, excludesSw: list, hidden: [nullable, isBoolean],
   })
   const errors = { ...(result.errors as Errors) }
+  const { fares, problem } = readFares(errors.fares ? [] : ((body.fares as unknown[] | null) ?? []))
+  if (problem) errors.fares = [problem]
   if (body.priceChild != null && body.priceAdult == null && !errors.priceAdult) errors.priceAdult = ['Enter the adult price too.']
   if (body.priceChildResident != null && body.priceAdultResident == null && !errors.priceAdultResident) errors.priceAdultResident = ['Enter the adult price too.']
   if (body.priceAdultResident != null && body.priceAdult == null && !errors.priceAdult) errors.priceAdult = ['Enter the normal price too.']
@@ -36,7 +56,7 @@ export function validateTrip(data: unknown): Outcome<TripEdit> {
   return {
     value: {
       name: s('name'), summary: s('summary'), description: s('description'), nameSw: s('nameSw'), summarySw: s('summarySw'), descriptionSw: s('descriptionSw'),
-      priceAdult: n('priceAdult'), priceChild: n('priceChild'), priceAdultResident: n('priceAdultResident'), priceChildResident: n('priceChildResident'),
+      priceAdult: n('priceAdult'), priceChild: n('priceChild'), priceAdultResident: n('priceAdultResident'), priceChildResident: n('priceChildResident'), fares, priceBoat: n('priceBoat'),
       includes: s('includes'), excludes: s('excludes'), includesSw: s('includesSw'), excludesSw: s('excludesSw'), hidden: body.hidden === true,
     },
   }

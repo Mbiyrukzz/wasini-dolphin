@@ -3,14 +3,16 @@ import type { TylixRequest, TylixResponse } from '@tylix/core'
 import { sendBookingMail } from '../mail/BookingMail.js'
 import { Booking, type BookingAttributes } from '../models/Booking.js'
 import { User, type UserAttributes } from '../models/User.js'
-import { departures, findTrip, getSite, getTrips, inLanguage, maxGuests, quote, toLocale } from '../services/Catalogue.js'
+import { departures, findTrip, getSite, getTrips, hasLocalPrice, inLanguage, maxGuests, quote, toLocale } from '../services/Catalogue.js'
 import { isClosed } from '../services/Days.js'
 import { payDeposit, payDepositByCard, refreshPayment } from '../services/Deposits.js'
+import { publishedReviews } from '../services/Reviews.js'
 import { say } from '../services/Say.js'
 import { bookingByToken, newReference, paymentsFor, present, seatsLeft } from '../services/Trips.js'
 import { coastDay, isRealDay, validateBooking } from '../validators/BookingValidator.js'
 
 const HOUR = 60 * 60 * 1000
+const HOME_REVIEWS = 9
 const accountLimiter = createRateLimiter({ name: 'booking', max: 10, windowMs: HOUR, store: 'shared' })
 const ipLimiter = createRateLimiter({ name: 'booking-ip', max: 15, windowMs: HOUR, store: 'shared' })
 const emailLimiter = createRateLimiter({ name: 'booking-email', max: 5, windowMs: HOUR, store: 'shared' })
@@ -37,10 +39,10 @@ export class BookingController {
   /** Everything the public pages need, in one language. */
   async catalogue(req: TylixRequest, res: TylixResponse) {
     const locale = toLocale(req.query?.lang)
-    const [site, trips] = await Promise.all([getSite(), getTrips()])
+    const [site, trips, guestReviews] = await Promise.all([getSite(), getTrips(), publishedReviews(HOME_REVIEWS)])
     const { depositPercent, seats, ...shown } = site
     return res.json({
-      site: shown,
+      site: { ...shown, reviews: [...guestReviews, ...shown.reviews].slice(0, HOME_REVIEWS) },
       packages: trips.filter((t) => !t.hidden).map((t) => inLanguage(t, locale)),
       departures,
       maxGuests: maxGuests(site),
@@ -114,8 +116,8 @@ export class BookingController {
     if (limits.some((l) => !l.allowed)) return res.status(429).json({ error: say(locale, 'That is a lot of bookings at once. Try again in an hour.') })
 
     // The price always comes from our list, never from the request.
-    const resident = body.resident === true && trip.priceAdultResident != null
-    const total = quote(trip, adults, children, resident)
+    const resident = body.resident === true && hasLocalPrice(trip)
+    const price = quote(trip, { adults, children, departure: String(body.departure), resident })
 
     const booking = (await Booking.create({
       user_id: user?.id ?? null,
@@ -132,7 +134,8 @@ export class BookingController {
       children,
       phone: String(body.phone).trim(),
       notes: String(body.notes ?? '').trim() || null,
-      total_price: total,
+      total_price: price.kes,
+      quote_usd: price.usd,
       resident: resident ? 1 : 0,
       status: 'requested',
       reminded: 0,

@@ -1,4 +1,4 @@
-import { departures, packages, MAX_GUESTS, type TourPackage } from '../data/packages.js'
+import { departures, packages, MAX_GUESTS, type Fare, type TourPackage } from '../data/packages.js'
 import { site as defaults, type Site } from '../data/site.js'
 import { Setting } from '../models/Setting.js'
 
@@ -17,6 +17,8 @@ export interface TripEdit {
   priceChild: number | null
   priceAdultResident: number | null
   priceChildResident: number | null
+  fares: Fare[]
+  priceBoat: number | null
   /** One thing per line. */
   includes: string
   excludes: string
@@ -92,12 +94,25 @@ export async function savePhotoOf(slug: string, photo: TripPhoto | null): Promis
   return before.image
 }
 
-/** What a group pays, or null when a price it needs isn't set. */
-export function quote(trip: Trip, adults: number, children: number, resident: boolean): number | null {
+/** Whether citizens or residents of Kenya pay their own price on this trip. */
+export function hasLocalPrice(trip: Trip): boolean {
+  return trip.priceBoat == null && (!!trip.fares?.length || trip.priceAdultResident != null)
+}
+
+/** What a group pays, in the money its price is set in. Both null: a price it needs isn't set. */
+export function quote(trip: Trip, group: { adults: number; children: number; departure: string; resident: boolean }): { kes: number | null; usd: number | null } {
+  const { adults, children, departure, resident } = group
+  if (trip.priceBoat != null) return { kes: trip.priceBoat, usd: null }
+  if (trip.fares?.length) {
+    // Set for adults only, so a group with children is priced by staff.
+    const fare = children > 0 ? undefined : trip.fares.find((f) => f.from === departure)
+    if (resident) return { kes: fare?.citizen == null ? null : adults * fare.citizen, usd: null }
+    return { kes: null, usd: fare?.foreigner == null ? null : adults * fare.foreigner }
+  }
   const local = resident && trip.priceAdultResident != null
   const [adult, child] = local ? [trip.priceAdultResident, trip.priceChildResident] : [trip.priceAdult, trip.priceChild]
-  if (adult == null || (children > 0 && child == null)) return null
-  return adults * adult + children * (child ?? 0)
+  if (adult == null || (children > 0 && child == null)) return { kes: null, usd: null }
+  return { kes: adults * adult + children * (child ?? 0), usd: null }
 }
 
 /** A trip on sale, or undefined. */

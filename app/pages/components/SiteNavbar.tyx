@@ -13,7 +13,9 @@ computed
     return [
       { label: t("Trips"), href: "/#trips" },
       { label: t("The boat"), href: "/#boat" },
-      { label: t("Your day"), href: "/#day" }
+      { label: t("Your day"), href: "/#day" },
+      { label: t("Reviews"), href: "/reviews" },
+      { label: t("Contact"), href: "/contact" }
     ]
   }
 
@@ -40,7 +42,7 @@ template
           <span>Wasini<br />Dolphin One</span>
         </a>
 
-        <div class="hidden md:flex items-center">
+        <div class="hidden lg:flex items-center">
 {{#each link in links}}
           <a href="{{ link.href }}" class="wd-navlink">{{ link.label }}</a>
 {{/each}}
@@ -57,7 +59,7 @@ template
           <a href="/login" class="wd-navlink hidden sm:inline-flex">{{ t("Log in") }}</a>
 {{/if}}
           <a href="/book" class="tx-btn tx-btn-primary wd-pill">{{ t("Book a trip") }}</a>
-          <button type="button" onclick="{{ toggleMenu() }}" aria-label="{{ t('Menu') }}" aria-expanded="{{ menuOpen }}" aria-controls="site-menu" class="md:hidden tx-icon-btn w-11 h-11">
+          <button type="button" onclick="{{ toggleMenu() }}" aria-label="{{ t('Menu') }}" aria-expanded="{{ menuOpen }}" aria-controls="site-menu" class="lg:hidden tx-icon-btn w-11 h-11">
 {{#if menuOpen}}
             <IconX class="w-5 h-5" />
 {{#else}}
@@ -68,7 +70,7 @@ template
       </nav>
 
 {{#if menuOpen}}
-      <div id="site-menu" class="wd-menu md:hidden">
+      <div id="site-menu" class="wd-menu lg:hidden">
 {{#each link in links}}
         <a href="{{ link.href }}" onclick="{{ closeMenu() }}" class="wd-navlink">{{ link.label }}</a>
 {{/each}}

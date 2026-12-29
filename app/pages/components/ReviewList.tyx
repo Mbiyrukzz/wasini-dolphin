@@ -1,0 +1,22 @@
+component ReviewList
+
+props
+  reviews: any
+
+action
+  stars(n) {
+    return "★".repeat(n) + "☆".repeat(5 - n)
+  }
+
+template
+  <div class="wd-reviews">
+{{#each r in reviews}}
+    <figure>
+{{#if r.rating}}
+      <p class="wd-stars" role="img" aria-label="{{ t('{count} of 5 stars', { count: r.rating }) }}">{{ stars(r.rating) }}</p>
+{{/if}}
+      <blockquote>{{ r.text }}</blockquote>
+      <figcaption>{{ r.name }}</figcaption>
+    </figure>
+{{/each}}
+  </div>

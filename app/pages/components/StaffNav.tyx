@@ -8,6 +8,7 @@ state
     { id: "bookings", label: "Bookings", href: "/staff" },
     { id: "new", label: "Add a booking", href: "/staff/new" },
     { id: "day", label: "Passenger list", href: "/staff/day" },
+    { id: "messages", label: "Messages", href: "/staff/messages" },
     { id: "dates", label: "Closed dates", href: "/staff/dates" },
     { id: "settings", label: "Prices and settings", href: "/staff/settings" }
   ]

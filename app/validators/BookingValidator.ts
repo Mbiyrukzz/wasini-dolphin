@@ -2,7 +2,7 @@ import { validate, required, nullable, isBoolean, isEmail, isString, isInteger, 
 import { departures, MAX_GUESTS } from '../data/packages.js'
 import { say } from '../services/Say.js'
 
-const guestSchema = {
+export const guestSchema = {
   name: [
     withMessage(required, 'Enter your name.'),
     isString,

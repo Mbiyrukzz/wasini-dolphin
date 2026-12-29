@@ -12,6 +12,7 @@ template
       <p>{{ t("This page explains what we do with your details when you use this site.") }}</p>
       <h2>{{ t("What we keep") }}</h2>
       <p>{{ t("When you book, we keep your name, email address, phone number, the details of your trip and any note you write. Tell us about allergies or health only if we need to know for the trip.") }}</p>
+      <p>{{ t("When you write to us, we keep your name, contact details and message so that we can answer. A review you send appears on this site with your name once we have read it. We never show your email address.") }}</p>
       <p>{{ t("If you create an account, we also keep your password in a scrambled form that nobody can read, and a record of sign-ins to protect the account.") }}</p>
       <h2>{{ t("What we use it for") }}</h2>
       <p>{{ t("We use your details to arrange your trip, contact you about it and take your deposit. We do not sell them, and we do not use them for advertising.") }}</p>

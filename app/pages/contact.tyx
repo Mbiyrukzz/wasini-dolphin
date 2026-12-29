@@ -1,0 +1,165 @@
+page ContactPage
+
+import { IconCheckCircle, IconMapPin } from "tylix-icons"
+
+title "{{ t('Contact us') }} | Wasini Dolphin One"
+
+head
+  <meta name="description" content="{{ t('Ask Wasini Dolphin One about trips, prices or a private tour. Send us a message and we will write back.') }}">
+  <link rel="canonical" href="{{ (catalogue.data?.origin ?? '') + '/contact' }}">
+  <meta property="og:site_name" content="Wasini Dolphin One">
+  <meta property="og:title" content="{{ t('Contact us') }}">
+  <meta property="og:url" content="{{ (catalogue.data?.origin ?? '') + '/contact' }}">
+  <meta property="og:image" content="{{ (catalogue.data?.origin ?? '') + '/images/share.jpg' }}">
+
+load
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
+
+state
+  name: ""
+  email: ""
+  phone: ""
+  body: ""
+  website: ""
+  errors: {}
+  error: ""
+  sending: false
+  sent: false
+
+computed
+  ways() {
+    // Only what staff filled in on /staff/settings.
+    const site = this.catalogue.data?.site ?? {}
+    const list = []
+    if site.phone {
+      list.push({ label: t("Phone"), text: site.phone, href: "tel:" + site.phone.replace(/[^+\d]/g, "") })
+    }
+    if site.whatsapp {
+      list.push({ label: "WhatsApp", text: site.whatsapp, href: "https://wa.me/" + site.whatsapp.replace(/\D/g, "") })
+    }
+    if site.email {
+      list.push({ label: t("Email"), text: site.email, href: "mailto:" + site.email })
+    }
+    if site.instagram {
+      list.push({ label: "Instagram", text: t("See our photos"), href: site.instagram })
+    }
+    if site.facebook {
+      list.push({ label: "Facebook", text: t("Follow us"), href: site.facebook })
+    }
+    return list
+  }
+
+action
+  check() {
+    const found: Record<string, string[]> = {}
+    if this.name.trim() is "" {
+      found.name = [t("Enter your name.")]
+    }
+    if this.email.trim() is "" {
+      found.email = [t("Enter your email address.")]
+    }
+    if this.body.trim() is "" {
+      found.body = [t("Write your message.")]
+    }
+    return found
+  }
+
+  async send() {
+    if this.sending {
+      return null
+    }
+    this.error = ""
+    this.errors = this.check()
+    if Object.keys(this.errors).length > 0 {
+      return null
+    }
+    this.sending = true
+    const result = await useApi("/api/public/messages", { method: "POST", body: { name: this.name, email: this.email, phone: this.phone, body: this.body, website: this.website, locale: getLocale() } })
+    if result.ok {
+      this.sent = true
+      window.scrollTo(0, 0)
+    } else if result.status is 422 {
+      this.errors = result.data?.errors ?? {}
+      this.error = t("Check the highlighted fields.")
+    } else {
+      this.error = result.error ?? t("That didn’t work. Check your connection and try again.")
+    }
+    this.sending = false
+  }
+
+template
+  <div class="wd-wrap py-12 md:py-16">
+{{#if sent}}
+    <div class="max-w-2xl" role="status">
+      <IconCheckCircle class="w-12 h-12 text-mint mb-5" />
+      <h1 class="wd-h2">{{ t("Message sent") }}</h1>
+      <p class="wd-lead">{{ t("Thank you, {name}. We will write back to {email}.", { name: name, email: email }) }}</p>
+      <a href="/" class="tx-btn tx-btn-outline wd-btn-lg mt-8">{{ t("Back to the home page") }}</a>
+    </div>
+{{#else}}
+    <h1 class="wd-h2">{{ t("Contact us") }}</h1>
+    <p class="wd-lead">{{ t("Ask about a trip, a price or a day out for your group. If you already know your date, you can book right away.") }} <a class="tx-link" href="/book">{{ t("Book a trip") }}</a></p>
+
+    <div class="wd-book mt-10">
+      <form onsubmit.prevent="{{ send() }}" novalidate class="grid sm:grid-cols-2 gap-5">
+        <div class="wd-field">
+          <label for="c-name" class="tx-label">{{ t("Your name") }}</label>
+          <input id="c-name" type="text" autocomplete="name" maxlength="80" class="tx-input" bind:value="{{ name }}" aria-invalid="{{ errors.name ? 'true' : 'false' }}" />
+{{#if errors.name}}
+          <p class="wd-error" role="alert">{{ errors.name?.[0] }}</p>
+{{/if}}
+        </div>
+        <div class="wd-field">
+          <label for="c-email" class="tx-label">{{ t("Email") }}</label>
+          <input id="c-email" type="email" autocomplete="email" class="tx-input" bind:value="{{ email }}" aria-invalid="{{ errors.email ? 'true' : 'false' }}" />
+{{#if errors.email}}
+          <p class="wd-error" role="alert">{{ errors.email?.[0] }}</p>
+{{/if}}
+        </div>
+        <div class="wd-field sm:col-span-2">
+          <label for="c-phone" class="tx-label">{{ t("Phone or WhatsApp number (optional)") }}</label>
+          <input id="c-phone" type="tel" autocomplete="tel" class="tx-input" bind:value="{{ phone }}" aria-invalid="{{ errors.phone ? 'true' : 'false' }}" />
+{{#if errors.phone}}
+          <p class="wd-error" role="alert">{{ errors.phone?.[0] }}</p>
+{{/if}}
+        </div>
+        <div class="wd-field sm:col-span-2">
+          <label for="c-body" class="tx-label">{{ t("Your message") }}</label>
+          <textarea id="c-body" rows="6" maxlength="3000" class="tx-input" bind:value="{{ body }}" aria-invalid="{{ errors.body ? 'true' : 'false' }}"></textarea>
+{{#if errors.body}}
+          <p class="wd-error" role="alert">{{ errors.body?.[0] }}</p>
+{{/if}}
+        </div>
+        <div class="wd-trap" aria-hidden="true">
+          <label for="c-website">Website</label>
+          <input id="c-website" type="text" tabindex="-1" autocomplete="off" bind:value="{{ website }}" />
+        </div>
+        <div class="sm:col-span-2">
+{{#if error}}
+          <p class="tx-alert tx-alert-error" role="alert">{{ error }}</p>
+{{/if}}
+          <button type="submit" disabled="{{ sending }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ sending ? t("Sending…") : t("Send message") }}</button>
+          <p class="text-sm text-muted mt-4"><a class="tx-link" href="/privacy">{{ t("How we use your details") }}</a></p>
+        </div>
+      </form>
+
+      <aside class="wd-summary p-6">
+{{#if ways.length > 0}}
+        <h2 class="text-xl">{{ t("Talk to us") }}</h2>
+        <dl class="mb-8">
+{{#each w in ways}}
+          <dt>{{ w.label }}</dt><dd><a class="tx-link break-words" href="{{ w.href }}">{{ w.text }}</a></dd>
+{{/each}}
+        </dl>
+{{/if}}
+        <h2 class="text-xl">{{ t("Where trips start") }}</h2>
+        <ul class="wd-checks" style="margin:1rem 0 0">
+{{#each d in catalogue.data?.departures ?? []}}
+          <li><IconMapPin /> {{ d }}</li>
+{{/each}}
+        </ul>
+        <p class="text-soft mt-4 leading-relaxed">{{ t("We tell you exactly where to meet when we confirm your trip.") }}</p>
+      </aside>
+    </div>
+{{/if}}
+  </div>

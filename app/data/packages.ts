@@ -3,12 +3,25 @@
  * edited on /staff/settings, and what is saved there wins over this file.
  * Stops and packing lists are edited here.
  *
- * Prices are in Kenyan shillings, per person. `null` means "not set yet":
- * the site then says the price is confirmed on request.
+ * Prices are in Kenyan shillings, per person, unless a field says otherwise.
+ * `null` means "not set yet": the site then says the price is confirmed on
+ * request.
  */
 import { swahili } from './packages.sw.js'
 
 export type Category = 'sea' | 'island'
+
+export const departures = ['Shimoni', 'Ukunda / Diani', 'Mombasa'] as const
+export type Departure = (typeof departures)[number]
+
+/** What one adult pays from one place. null: confirmed on request. */
+export interface Fare {
+  from: Departure
+  /** For Kenyan citizens, in shillings. */
+  citizen: number | null
+  /** For everyone else, in US dollars. */
+  foreigner: number | null
+}
 
 export interface TourPackage {
   slug: string
@@ -29,6 +42,10 @@ export interface TourPackage {
   /** For residents of Kenya. null: they pay the normal price. */
   priceAdultResident?: number | null
   priceChildResident?: number | null
+  /** Prices that depend on where guests leave from. They replace the ones above. */
+  fares?: Fare[]
+  /** One price for the whole boat, in shillings. It replaces every other price. */
+  priceBoat?: number | null
   /** What the price covers, and what it doesn't. Filled in by staff. */
   includes?: string[]
   excludes?: string[]
@@ -48,8 +65,6 @@ export interface TripText {
   includes?: string[]
   excludes?: string[]
 }
-
-export const departures = ['Shimoni', 'Diani Beach', 'Mombasa'] as const
 
 /** Most guests one online booking may have, until the number of seats is set. */
 export const MAX_GUESTS = 20
@@ -74,8 +89,34 @@ export const packages: TourPackage[] = [
     bring: ['Swimwear and a towel', 'Sunscreen and a hat', 'Shoes for walking', 'A dry bag for your phone'],
     priceAdult: null,
     priceChild: null,
+    fares: [
+      { from: 'Shimoni', citizen: 4500, foreigner: 70 },
+      { from: 'Ukunda / Diani', citizen: 6000, foreigner: 90 },
+      { from: 'Mombasa', citizen: 7000, foreigner: 110 },
+    ],
     usesBoat: true,
     sw: swahili['wasini-island-day'],
+  },
+  {
+    slug: 'private-tour',
+    name: 'Private Tour',
+    category: 'sea',
+    summary: 'The boat and her crew for your group only, at one price for everyone on board.',
+    description:
+      'Your own day on the water, with nobody else on board. Tell us what you would like when you book, such as looking for dolphins, snorkelling at Kisite or a stop on Wasini, and we will plan the day with you.',
+    image: '/images/breakfast.webp',
+    imageAlt: 'Two guests having breakfast on the cushioned benches under the canopy, close to a green shore',
+    stops: [
+      { title: 'Plan it with us', text: 'Say who is coming and what you want to see. We confirm the plan before you travel.' },
+      { title: 'Board with your group', text: 'Meet the crew, pick a life jacket and sit where you like.' },
+      { title: 'Go at your own pace', text: 'Dolphins, the reef or the island, in the order that suits you and the sea.' },
+    ],
+    bring: ['Swimwear and a towel', 'Sunscreen and a hat', 'Music or snacks, if you like'],
+    priceAdult: null,
+    priceChild: null,
+    priceBoat: 30_000,
+    usesBoat: true,
+    sw: swahili['private-tour'],
   },
   {
     slug: 'dolphin-watching',

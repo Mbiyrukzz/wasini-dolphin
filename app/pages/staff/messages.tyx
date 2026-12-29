@@ -1,0 +1,153 @@
+page StaffMessages
+
+import StaffNav from "../components/StaffNav"
+
+title "Messages | Wasini Dolphin One"
+
+needs
+  Auth
+
+state
+  ready: false
+  denied: false
+  error: ""
+  busy: false
+  messages: []
+  reviews: []
+
+action
+  formatDay(value) {
+    const day = new Date(value)
+    return isNaN(day.getTime()) ? "" : day.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" })
+  }
+
+  stars(n) {
+    return "★".repeat(n) + "☆".repeat(5 - n)
+  }
+
+  async change(url, method, body) {
+    if this.busy {
+      return null
+    }
+    this.busy = true
+    this.error = ""
+    const result = await useApi(url, body ? { method: method, body: body } : { method: method })
+    if not result.ok {
+      this.error = result.error ?? "That didn't save. Check your connection and try again."
+    }
+    this.busy = false
+    return result.ok ? result.data : null
+  }
+
+  async setAnswered(m, answered) {
+    const saved = await this.change(`/api/staff/messages/${m.id}/answered`, "POST", { answered: answered })
+    if saved {
+      this.messages = this.messages.map(x => x.id is m.id ? saved : x)
+    }
+  }
+
+  async deleteMessage(m) {
+    if not confirm(`Delete the message from ${m.name}? This can't be undone.`) {
+      return null
+    }
+    if await this.change(`/api/staff/messages/${m.id}`, "DELETE", null) {
+      this.messages = this.messages.filter(x => x.id is not m.id)
+    }
+  }
+
+  async publish(r) {
+    const saved = await this.change(`/api/staff/reviews/${r.id}/publish`, "POST", {})
+    if saved {
+      this.reviews = this.reviews.map(x => x.id is r.id ? saved : x)
+    }
+  }
+
+  async deleteReview(r) {
+    if not confirm(`Delete the review from ${r.name}? This can't be undone.`) {
+      return null
+    }
+    if await this.change(`/api/staff/reviews/${r.id}`, "DELETE", null) {
+      this.reviews = this.reviews.filter(x => x.id is not r.id)
+    }
+  }
+
+onMount
+  async {
+    if not Auth.user {
+      window.location.href = "/login?next=/staff/messages"
+      return null
+    }
+    const result = await useApi("/api/staff/inbox")
+    if result.ok {
+      this.messages = result.data.messages
+      this.reviews = result.data.reviews
+    } else if result.status is 403 {
+      this.denied = true
+    } else {
+      this.error = result.error ?? "We couldn't load the messages. Reload the page to try again."
+    }
+    this.ready = true
+  }
+
+template
+{{#if ready}}
+  <div class="wd-wrap py-12 md:py-16" data-staff>
+{{#if denied}}
+    <h1 class="wd-h2">Messages</h1>
+    <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
+{{#else}}
+    <StaffNav current="messages" />
+    <h1 class="wd-h2">Messages</h1>
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error mt-6">{{ error }}</p>
+{{/if}}
+
+    <h2 class="text-2xl mt-10 mb-4">From the contact page</h2>
+{{#if messages.length is 0}}
+    <p class="wd-summary p-8 text-soft">No messages yet.</p>
+{{/if}}
+    <ul class="grid gap-4 p-0 m-0 list-none">
+{{#each m in messages}}
+      <li class="tx-panel p-6" data-message="{{ m.id }}">
+        <span class="{{ m.answered ? 'wd-status wd-status-confirmed' : 'wd-status wd-status-requested' }}">{{ m.answered ? "Answered" : "New" }}</span>
+        <h3 class="text-lg mt-3">{{ m.name }}</h3>
+        <p class="text-soft break-words"><a class="tx-link" href="{{ 'mailto:' + m.email }}">{{ m.email }}</a>{{ m.phone ? ", " + m.phone : "" }}</p>
+        <p class="text-sm text-muted">{{ formatDay(m.created_at) }}{{ m.locale is "sw" ? ", wrote in Swahili" : "" }}</p>
+        <p class="mt-4 whitespace-pre-line break-words leading-relaxed">{{ m.body }}</p>
+        <div class="flex flex-wrap gap-2 mt-5">
+{{#if m.answered}}
+          <button type="button" disabled="{{ busy }}" class="tx-btn tx-btn-outline" onclick="{{ setAnswered(m, false) }}">Mark as new</button>
+{{#else}}
+          <button type="button" disabled="{{ busy }}" class="tx-btn tx-btn-primary" onclick="{{ setAnswered(m, true) }}">Mark as answered</button>
+{{/if}}
+          <button type="button" disabled="{{ busy }}" class="tx-btn tx-btn-ghost" onclick="{{ deleteMessage(m) }}">Delete</button>
+        </div>
+      </li>
+{{/each}}
+    </ul>
+
+    <h2 class="text-2xl mt-14 mb-2">Reviews</h2>
+    <p class="text-soft mb-4">A review shows on the website once you publish it. Publish honest ones, good or bad, and delete spam.</p>
+{{#if reviews.length is 0}}
+    <p class="wd-summary p-8 text-soft">No reviews yet.</p>
+{{/if}}
+    <ul class="grid gap-4 p-0 m-0 list-none">
+{{#each r in reviews}}
+      <li class="tx-panel p-6" data-review="{{ r.id }}">
+        <span class="{{ r.published ? 'wd-status wd-status-confirmed' : 'wd-status wd-status-requested' }}">{{ r.published ? "On the website" : "Waiting" }}</span>
+        <h3 class="text-lg mt-3">{{ r.name }}</h3>
+        <p class="wd-stars" role="img" aria-label="{{ r.rating + ' of 5 stars' }}">{{ stars(r.rating) }}</p>
+        <p class="text-soft break-words"><a class="tx-link" href="{{ 'mailto:' + r.email }}">{{ r.email }}</a></p>
+        <p class="mt-4 whitespace-pre-line break-words leading-relaxed">{{ r.body }}</p>
+        <div class="flex flex-wrap gap-2 mt-5">
+{{#if not r.published}}
+          <button type="button" disabled="{{ busy }}" class="tx-btn tx-btn-primary" onclick="{{ publish(r) }}">Publish</button>
+{{/if}}
+          <button type="button" disabled="{{ busy }}" class="tx-btn tx-btn-ghost" onclick="{{ deleteReview(r) }}">Delete</button>
+        </div>
+      </li>
+{{/each}}
+    </ul>
+{{/if}}
+  </div>
+{{/if}}

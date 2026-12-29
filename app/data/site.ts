@@ -6,6 +6,8 @@
 export interface Review {
   name: string
   text: string
+  /** 1 to 5. Only reviews sent on /reviews have one. */
+  rating?: number
 }
 
 export interface Site {

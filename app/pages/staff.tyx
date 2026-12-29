@@ -13,6 +13,7 @@ state
   today: ""
   bookings: []
   seats: null
+  usdRate: 0
   closed: []
   date: ""
   amount: ""
@@ -80,7 +81,8 @@ action
   open(b, mode) {
     this.openId = b.id
     this.mode = mode
-    this.price = b.total_price ?? ""
+    // A price quoted in dollars is turned into shillings at the rate in the settings.
+    this.price = b.total_price ?? (b.quote_usd and this.usdRate > 0 ? Math.round(b.quote_usd * this.usdRate) : "")
     this.note = ""
     this.date = ""
     this.amount = ""
@@ -143,6 +145,7 @@ action
       this.today = result.data.today
       this.bookings = result.data.bookings
       this.seats = result.data.seats
+      this.usdRate = result.data.usdRate ?? 0
       this.closed = result.data.closed ?? []
     } else if result.status is 403 {
       this.denied = true
@@ -247,7 +250,7 @@ template
             <p class="mt-1">{{ b.package_name }}</p>
             <p class="text-soft">{{ guests(b) }}, from {{ b.departure }}</p>
 {{#if b.resident}}
-            <p class="text-soft">Resident price</p>
+            <p class="text-soft">Citizen or resident price</p>
 {{/if}}
 {{#if closed.includes(b.trip_date) and group(b) is not "closed"}}
             <p class="wd-error">You closed this day. Move the trip or cancel it.</p>
@@ -265,7 +268,7 @@ template
             <p class="text-sm text-muted mt-1">Reference {{ b.reference }}</p>
           </div>
           <div class="md:text-right">
-            <p class="font-semibold">{{ b.total_price is null ? "No price yet" : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
+            <p class="font-semibold">{{ b.total_price is null ? (b.quote_usd ? "Quoted US$" + b.quote_usd.toLocaleString("en-US") : "No price yet") : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
 {{#if b.paid > 0}}
             <p class="text-sm mt-1">Paid: KES {{ b.paid.toLocaleString("en-KE") }}{{ b.receipt ? " (" + b.receipt + ")" : "" }}</p>
 {{#if b.status is "cancelled"}}
@@ -309,6 +312,9 @@ template
           <div class="wd-field">
             <label for="s-price" class="tx-label">Total price for the group, in KES</label>
             <input id="s-price" type="number" min="0" step="1" class="tx-input" bind:value="{{ price }}" />
+{{#if b.quote_usd}}
+            <p class="text-sm text-muted mt-1.5">The website quoted this guest US${{ b.quote_usd.toLocaleString("en-US") }}. Enter it in shillings.{{ usdRate > 0 ? " We used your rate of " + usdRate + "." : "" }}</p>
+{{/if}}
           </div>
 {{/if}}
 {{#if mode is "move"}}

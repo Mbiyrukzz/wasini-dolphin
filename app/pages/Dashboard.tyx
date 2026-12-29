@@ -28,6 +28,15 @@ action
     return b.children > 0 ? adults + ", " + t("{count} children", { count: b.children }) : adults
   }
 
+  price(b) {
+    const usd = b.quote_usd ? "US$" + b.quote_usd.toLocaleString("en-US") : ""
+    if b.total_price is null {
+      return usd ? usd : (b.status is "requested" ? t("Price to be confirmed") : "")
+    }
+    const kes = "KES " + b.total_price.toLocaleString("en-KE")
+    return usd ? kes + " (" + usd + ")" : kes
+  }
+
 onMount
   async {
     if not Auth.user {
@@ -78,7 +87,7 @@ template
 {{/if}}
         </div>
         <div class="sm:text-right">
-          <p class="font-semibold">{{ b.total_price is null ? (b.status is "requested" ? t("Price to be confirmed") : "") : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
+          <p class="font-semibold">{{ price(b) }}</p>
           <p class="text-sm text-muted mt-1">{{ t("Reference") }} {{ b.reference }}</p>
           <a href="{{ `/trip/${b.token}` }}" class="tx-btn tx-btn-outline tx-btn-sm mt-4">{{ b.can_pay ? t("Pay the deposit") : t("Open trip") }}</a>
         </div>

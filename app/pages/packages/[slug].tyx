@@ -1,5 +1,6 @@
 page TripDetail
 
+import PriceTable from "../components/PriceTable"
 import { IconCheck, IconArrowLeft } from "tylix-icons"
 
 title "{{ trip.data?.name ?? 'Trip' }} | Wasini Dolphin One"
@@ -63,7 +64,13 @@ template
       </div>
 
       <aside class="wd-summary p-6 lg:sticky lg:top-28">
-{{#if trip.data.priceAdult}}
+{{#if trip.data.priceBoat}}
+        <p class="text-2xl font-bold">{{ price(trip.data.priceBoat) }}</p>
+        <p class="text-soft">{{ t("for the whole boat, one group") }}</p>
+{{#else if trip.data.fares?.length}}
+        <h2 class="text-xl">{{ t("What it costs") }}</h2>
+        <PriceTable fares="{{ trip.data.fares }}" />
+{{#else if trip.data.priceAdult}}
         <p class="text-2xl font-bold">{{ price(trip.data.priceAdult) }}</p>
         <p class="text-soft">{{ t("per adult") }}</p>
 {{#if trip.data.priceChild}}

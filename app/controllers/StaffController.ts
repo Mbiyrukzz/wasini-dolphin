@@ -4,7 +4,7 @@ import { packages } from '../data/packages.js'
 import { sendBookingMail } from '../mail/BookingMail.js'
 import { Booking, type BookingAttributes, type BookingStatus } from '../models/Booking.js'
 import { User, type UserAttributes } from '../models/User.js'
-import { getSite, getTrips, saveSite, saveTrip } from '../services/Catalogue.js'
+import { departures, getSite, getTrips, saveSite, saveTrip } from '../services/Catalogue.js'
 import { mpesaReady } from '../services/Mpesa.js'
 import { isStaff } from '../services/StaffAccess.js'
 import { closedDays, dayWarning } from '../services/Days.js'
@@ -64,7 +64,8 @@ export class StaffController {
     const today = coastDay()
     const coming = (await Booking.where('trip_date', '>=', today).orderBy('trip_date').get()) as unknown as BookingAttributes[]
     const past = (await Booking.where('trip_date', '<', today).orderBy('trip_date', 'DESC').limit(PAST_LIMIT).get()) as unknown as BookingAttributes[]
-    return res.json({ today, seats: (await getSite()).seats, closed: (await closedDays()).map((d) => d.day), bookings: await forStaff([...coming, ...past]) })
+    const { seats, usdRate } = await getSite()
+    return res.json({ today, seats, usdRate, closed: (await closedDays()).map((d) => d.day), bookings: await forStaff([...coming, ...past]) })
   }
 
   async act(req: TylixRequest, res: TylixResponse, action: Action) {
@@ -100,7 +101,7 @@ export class StaffController {
 
   async settings(req: TylixRequest, res: TylixResponse) {
     if (!(await allowed(req, res))) return
-    return res.json({ site: await getSite(), trips: await getTrips(), mpesa: mpesaReady() || cardsReady() })
+    return res.json({ site: await getSite(), trips: await getTrips(), departures, mpesa: mpesaReady() || cardsReady() })
   }
 
   async updateSite(req: TylixRequest, res: TylixResponse) {

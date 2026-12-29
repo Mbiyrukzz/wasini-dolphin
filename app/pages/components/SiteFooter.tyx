@@ -82,6 +82,8 @@ template
 {{/if}}
         <h3>{{ t("Good to know") }}</h3>
         <ul>
+          <li><a href="/contact">{{ t("Contact us") }}</a></li>
+          <li><a href="/reviews">{{ t("Guest reviews") }}</a></li>
           <li><a href="/dashboard">{{ t("My trips") }}</a></li>
           <li><a href="/cancellation">{{ t("Changes and cancellation") }}</a></li>
           <li><a href="/privacy">{{ t("Privacy") }}</a></li>

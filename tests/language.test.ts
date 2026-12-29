@@ -21,6 +21,7 @@ test('messages the server sends to guests are translated', () => {
   const sw = read('sw')
   const sources: [string, RegExp][] = [
     ['app/validators/BookingValidator.ts', /'((?:Enter|Choose|How many|At least|Add|Keep|Online|We) [^']+)'/g],
+    ['app/validators/MessageValidator.ts', /'((?:Enter|Choose|Write|Keep) [^']+)'/g],
     ['app/services/Deposits.ts', /error: '([^']+)'/g],
     ['app/controllers/BookingController.ts', /say\([\w.]+, '([^']+)'/g],
     ['app/mail/BookingMail.ts', /tr\('([^']+)'/g],

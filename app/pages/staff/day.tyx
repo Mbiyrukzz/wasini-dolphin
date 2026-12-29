@@ -109,7 +109,7 @@ template
           <p class="text-soft">From {{ b.departure }}</p>
         </div>
         <div>
-          <p class="font-semibold">{{ owed(b) > 0 ? "To pay: " + money(owed(b)) : "Paid" }}{{ b.resident ? ", resident price" : "" }}</p>
+          <p class="font-semibold">{{ owed(b) > 0 ? "To pay: " + money(owed(b)) : "Paid" }}{{ b.resident ? ", citizen or resident price" : "" }}</p>
           <p class="whitespace-pre-line break-words">{{ b.notes ?? "" }}</p>
         </div>
       </li>
