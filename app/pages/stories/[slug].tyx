@@ -1,0 +1,53 @@
+page StoryPage
+
+import { IconArrowLeft } from "tylix-icons"
+
+title "{{ story.data?.title ?? t('Stories') }} | Wasini Dolphin One"
+
+head
+  <meta name="description" content="{{ story.data?.excerpt ?? '' }}">
+  <link rel="canonical" href="{{ (catalogue.data?.origin ?? '') + '/stories/' + slug }}">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wasini Dolphin One">
+  <meta property="og:title" content="{{ story.data?.title ?? 'Wasini Dolphin One' }}">
+  <meta property="og:description" content="{{ story.data?.excerpt ?? '' }}">
+  <meta property="og:url" content="{{ (catalogue.data?.origin ?? '') + '/stories/' + slug }}">
+  <meta property="og:image" content="{{ (catalogue.data?.origin ?? '') + (story.data?.image ?? '/images/share.jpg') }}">
+  <meta name="twitter:card" content="summary_large_image">
+
+props
+  slug: string
+
+load
+  story: GET `/api/public/stories/${this.slug}?lang=${getLocale()}` required
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
+
+computed
+  paragraphs() {
+    // An empty line starts a new paragraph.
+    return (this.story.data?.body ?? "").split(/\n\s*\n/).filter(p => p.trim())
+  }
+
+template
+{{#if story.data}}
+  <article class="wd-wrap py-10 md:py-14">
+    <div class="wd-text mx-auto">
+      <a href="/stories" class="inline-flex items-center gap-2 text-sm tx-link mb-6"><IconArrowLeft class="w-4 h-4" /> {{ t("All stories") }}</a>
+      <h1 class="wd-h2 break-words" lang="{{ story.data.lang }}">{{ story.data.title }}</h1>
+      <time class="block mt-4 text-muted" datetime="{{ story.data.day }}">{{ story.data.date }}</time>
+{{#if story.data.image}}
+      <img src="{{ story.data.image }}" alt="{{ story.data.imageAlt }}" class="wd-photo mt-8" />
+{{/if}}
+      <div class="mt-8" lang="{{ story.data.lang }}">
+{{#each p in paragraphs}}
+        <p class="whitespace-pre-line break-words">{{ p }}</p>
+{{/each}}
+      </div>
+      <aside class="wd-summary p-6 md:p-8 mt-12">
+        <h2 style="margin-top:0">{{ t("See it for yourself") }}</h2>
+        <p>{{ t("Pick a day, tell us who is coming, and we will get back to you to confirm it.") }}</p>
+        <a href="/book" class="tx-btn tx-btn-primary wd-btn-lg">{{ t("Book a trip") }}</a>
+      </aside>
+    </div>
+  </article>
+{{/if}}

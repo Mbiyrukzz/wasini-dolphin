@@ -33,10 +33,16 @@ interface TylixPages {
   "staff.new": { path: "/staff/new"; params: {}; search: {} }
   /** app/pages/staff/settings.tyx */
   "staff.settings": { path: "/staff/settings"; params: {}; search: {} }
+  /** app/pages/staff/stories.tyx */
+  "staff.stories": { path: "/staff/stories"; params: {}; search: {} }
   /** app/pages/staff.tyx */
   "staff": { path: "/staff"; params: {}; search: {} }
+  /** app/pages/stories.tyx */
+  "stories": { path: "/stories"; params: {}; search: {} }
   /** app/pages/packages/[slug].tyx */
   "packages.$slug": { path: "/packages/:slug"; params: { slug: string }; search: {} }
+  /** app/pages/stories/[slug].tyx */
+  "stories.$slug": { path: "/stories/:slug"; params: { slug: string }; search: {} }
   /** app/pages/trip/[token].tyx */
   "trip.$token": { path: "/trip/:token"; params: { token: string }; search: {} }
 }

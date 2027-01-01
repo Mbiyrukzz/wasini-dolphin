@@ -1,0 +1,25 @@
+capability Photo
+
+// Gets a photo ready to send, for staff pages with a file field:
+// Photo.shrink(file) gives a JPEG as a data URL, or "" when the browser
+// can't open the file.
+
+state
+  longest: 1600
+
+action
+  async shrink(file) {
+    // Made smaller here: phone photos are huge, and this also drops the
+    // place where the photo was taken.
+    try {
+      const picture = await createImageBitmap(file)
+      const scale = Math.min(1, this.longest / Math.max(picture.width, picture.height))
+      const canvas = document.createElement("canvas")
+      canvas.width = Math.round(picture.width * scale)
+      canvas.height = Math.round(picture.height * scale)
+      canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL("image/jpeg", 0.82)
+    } catch (err) {
+      return ""
+    }
+  }

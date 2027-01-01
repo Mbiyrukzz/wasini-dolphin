@@ -1,0 +1,269 @@
+page StaffStories
+
+import StaffNav from "../components/StaffNav"
+
+title "Stories | Wasini Dolphin One"
+
+needs
+  Auth
+
+uses
+  Photo
+
+state
+  ready: false
+  denied: false
+  stories: []
+  writing: false
+  draft: {}
+  changed: false
+  errors: {}
+  message: ""
+  error: ""
+  saving: false
+
+action
+  formatDay(value) {
+    return new Date(value + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  }
+
+  open(s) {
+    this.draft = {
+      id: s?.id ?? null, live: s?.published is 1, slug: s?.slug ?? "",
+      title: s?.title ?? "", body: s?.body ?? "", titleSw: s?.title_sw ?? "", bodySw: s?.body_sw ?? "",
+      image: s?.cover_image ?? "", alt: s?.cover_alt ?? "", altSw: s?.cover_alt_sw ?? "", photo: undefined
+    }
+    this.writing = true
+    this.changed = false
+    this.errors = {}
+    this.message = ""
+    this.error = ""
+    window.scrollTo(0, 0)
+  }
+
+  close() {
+    if this.changed and not confirm("Leave without saving? What you changed will be lost.") {
+      return null
+    }
+    this.writing = false
+    this.changed = false
+    this.errors = {}
+    this.error = ""
+  }
+
+  set(key, value) {
+    this.draft = { ...this.draft, [key]: value }
+    this.changed = true
+  }
+
+  async choosePhoto(file) {
+    if not file {
+      return null
+    }
+    this.errors = { ...this.errors, photo: undefined }
+    const photo = await Photo.shrink(file)
+    if photo {
+      this.draft = { ...this.draft, photo: photo, image: photo }
+      this.changed = true
+    } else {
+      this.errors = { ...this.errors, photo: ["This browser can't open that file. Choose a JPEG or PNG photo."] }
+    }
+  }
+
+  removePhoto() {
+    this.draft = { ...this.draft, photo: null, image: "", alt: "", altSw: "" }
+    this.changed = true
+  }
+
+  async save(published) {
+    if this.saving {
+      return null
+    }
+    this.saving = true
+    this.errors = {}
+    this.error = ""
+    const d = this.draft
+    // The photo only goes along when it is new or taken off.
+    const body = { title: d.title, body: d.body, titleSw: d.titleSw, bodySw: d.bodySw, alt: d.alt, altSw: d.altSw, published: published, ...(d.photo is undefined ? {} : { photo: d.photo }) }
+    const result = d.id ? await useApi(`/api/staff/stories/${d.id}`, { method: "PUT", body: body }) : await useApi("/api/staff/stories", { method: "POST", body: body })
+    if result.ok {
+      const saved = result.data
+      this.stories = d.id ? this.stories.map(s => s.id is saved.id ? saved : s) : [saved, ...this.stories]
+      this.message = (published ? "On the website: " : "Saved as a draft: ") + saved.title + "."
+      this.writing = false
+      this.changed = false
+      window.scrollTo(0, 0)
+    } else if result.status is 422 {
+      this.errors = result.data?.errors ?? {}
+      this.error = "Not saved. Check the marked fields."
+    } else {
+      this.error = result.error ?? "Not saved. Check your connection and try again."
+    }
+    this.saving = false
+  }
+
+  async remove(s) {
+    if this.saving or not confirm(`Delete "${s.title}"? This can't be undone.`) {
+      return null
+    }
+    this.saving = true
+    this.message = ""
+    this.error = ""
+    const result = await useApi(`/api/staff/stories/${s.id}`, { method: "DELETE" })
+    if result.ok {
+      this.stories = this.stories.filter(x => x.id is not s.id)
+      this.message = "Deleted: " + s.title + "."
+    } else {
+      this.error = result.error ?? "That didn't work. Check your connection and try again."
+    }
+    this.saving = false
+  }
+
+onMount
+  async {
+    if not Auth.user {
+      window.location.href = "/login?next=/staff/stories"
+      return null
+    }
+    const result = await useApi("/api/staff/stories")
+    if result.ok {
+      this.stories = result.data
+    } else if result.status is 403 {
+      this.denied = true
+    } else {
+      this.error = result.error ?? "We couldn't load the stories. Reload the page to try again."
+    }
+    this.ready = true
+  }
+
+template
+{{#if ready}}
+  <div class="wd-wrap py-12 md:py-16" data-staff>
+{{#if denied}}
+    <h1 class="wd-h2">Stories</h1>
+    <p class="wd-lead">This page is for staff only. You are signed in as {{ Auth.user.email }}.</p>
+{{#else if writing}}
+    <StaffNav current="stories" />
+    <h1 class="wd-h2">{{ draft.id ? "Edit story" : "New story" }}</h1>
+    <form onsubmit.prevent="{{ save(draft.live) }}" novalidate class="grid gap-5 mt-8 max-w-3xl">
+      <div class="wd-field">
+        <label for="s-title" class="tx-label">Title</label>
+        <input id="s-title" type="text" maxlength="120" class="tx-input" value="{{ draft.title }}" oninput="{{ set('title', event.target.value) }}" aria-invalid="{{ errors.title ? 'true' : 'false' }}" />
+{{#if errors.title}}
+        <p class="wd-error" role="alert">{{ errors.title?.[0] }}</p>
+{{/if}}
+      </div>
+      <div class="wd-field">
+        <label for="s-body" class="tx-label">Story</label>
+        <textarea id="s-body" rows="14" maxlength="15000" class="tx-input" value="{{ draft.body }}" oninput="{{ set('body', event.target.value) }}" aria-invalid="{{ errors.body ? 'true' : 'false' }}"></textarea>
+        <p class="text-sm text-muted mt-1.5">Leave an empty line to start a new paragraph.</p>
+{{#if errors.body}}
+        <p class="wd-error" role="alert">{{ errors.body?.[0] }}</p>
+{{/if}}
+      </div>
+
+      <fieldset class="border-0 p-0 m-0 grid gap-4">
+        <legend class="text-lg font-semibold p-0 mb-2">Photo</legend>
+{{#if draft.image}}
+        <img src="{{ draft.image }}" alt="{{ draft.alt ? draft.alt : 'The photo of this story' }}" class="w-full rounded-xl object-cover" style="aspect-ratio:16/10" />
+{{/if}}
+        <div class="wd-field">
+          <label for="s-photo" class="tx-label">{{ draft.image ? "Choose another photo" : "Choose a photo (optional)" }}</label>
+          <input id="s-photo" type="file" accept="image/jpeg,image/png,image/webp" class="tx-input" onchange="{{ choosePhoto(event.target.files?.[0]) }}" />
+          <p class="text-sm text-muted mt-1.5">If guests can be recognised in it, ask them first.</p>
+{{#if errors.photo}}
+          <p class="wd-error" role="alert">{{ errors.photo?.[0] }}</p>
+{{/if}}
+        </div>
+{{#if draft.image}}
+        <div class="wd-field">
+          <label for="s-alt" class="tx-label">What it shows, for guests who can’t see it</label>
+          <input id="s-alt" type="text" maxlength="200" class="tx-input" value="{{ draft.alt }}" oninput="{{ set('alt', event.target.value) }}" aria-invalid="{{ errors.alt ? 'true' : 'false' }}" />
+{{#if errors.alt}}
+          <p class="wd-error" role="alert">{{ errors.alt?.[0] }}</p>
+{{/if}}
+        </div>
+        <div class="wd-field">
+          <label for="s-altsw" class="tx-label">The same in Swahili (optional)</label>
+          <input id="s-altsw" type="text" maxlength="200" class="tx-input" value="{{ draft.altSw }}" oninput="{{ set('altSw', event.target.value) }}" />
+{{#if errors.altSw}}
+          <p class="wd-error" role="alert">{{ errors.altSw?.[0] }}</p>
+{{/if}}
+        </div>
+        <div><button type="button" class="tx-btn tx-btn-ghost" onclick="{{ removePhoto() }}">Remove the photo</button></div>
+{{/if}}
+      </fieldset>
+
+      <fieldset class="border-0 p-0 m-0 grid gap-4">
+        <legend class="text-lg font-semibold p-0 mb-2">In Swahili (optional)</legend>
+        <p class="text-sm text-muted m-0">Without this, guests who read the site in Swahili see the English story.</p>
+        <div class="wd-field">
+          <label for="s-titlesw" class="tx-label">Title in Swahili</label>
+          <input id="s-titlesw" type="text" maxlength="120" lang="sw" class="tx-input" value="{{ draft.titleSw }}" oninput="{{ set('titleSw', event.target.value) }}" aria-invalid="{{ errors.titleSw ? 'true' : 'false' }}" />
+{{#if errors.titleSw}}
+          <p class="wd-error" role="alert">{{ errors.titleSw?.[0] }}</p>
+{{/if}}
+        </div>
+        <div class="wd-field">
+          <label for="s-bodysw" class="tx-label">Story in Swahili</label>
+          <textarea id="s-bodysw" rows="10" maxlength="15000" lang="sw" class="tx-input" value="{{ draft.bodySw }}" oninput="{{ set('bodySw', event.target.value) }}" aria-invalid="{{ errors.bodySw ? 'true' : 'false' }}"></textarea>
+{{#if errors.bodySw}}
+          <p class="wd-error" role="alert">{{ errors.bodySw?.[0] }}</p>
+{{/if}}
+        </div>
+      </fieldset>
+
+      <div>
+{{#if error}}
+        <p role="alert" class="tx-alert tx-alert-error">{{ error }}</p>
+{{/if}}
+        <div class="flex flex-wrap gap-2">
+{{#if draft.live}}
+          <button type="submit" disabled="{{ saving }}" class="tx-btn tx-btn-primary">{{ saving ? "Saving…" : "Save changes" }}</button>
+          <button type="button" disabled="{{ saving }}" class="tx-btn tx-btn-outline" onclick="{{ save(false) }}">Take off the website</button>
+{{#else}}
+          <button type="button" disabled="{{ saving }}" class="tx-btn tx-btn-primary" onclick="{{ save(true) }}">{{ saving ? "Saving…" : "Publish" }}</button>
+          <button type="submit" disabled="{{ saving }}" class="tx-btn tx-btn-outline">Save as a draft</button>
+{{/if}}
+          <button type="button" disabled="{{ saving }}" class="tx-btn tx-btn-ghost" onclick="{{ close() }}">Back</button>
+        </div>
+      </div>
+    </form>
+{{#else}}
+    <StaffNav current="stories" />
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h1 class="wd-h2">Stories</h1>
+      <button type="button" class="tx-btn tx-btn-primary" onclick="{{ open(null) }}">Write a story</button>
+    </div>
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error mt-6">{{ error }}</p>
+{{/if}}
+{{#if message}}
+    <p role="status" class="tx-alert tx-alert-info mt-6">{{ message }}</p>
+{{/if}}
+{{#if stories.length is 0 and not error}}
+    <p class="wd-summary p-8 mt-8 text-soft">No stories yet. What you write here shows on the Stories page once you publish it.</p>
+{{/if}}
+    <ul class="grid gap-3 p-0 mt-8 list-none">
+{{#each s in stories}}
+      <li class="tx-panel p-5 flex flex-wrap items-center justify-between gap-4" data-story="{{ s.id }}">
+        <div class="min-w-0">
+          <span class="{{ s.published ? 'wd-status wd-status-confirmed' : 'wd-status wd-status-requested' }}">{{ s.published ? "On the website" : "Draft" }}</span>
+          <h2 class="text-lg mt-2 break-words">{{ s.title }}</h2>
+{{#if s.published}}
+          <p class="text-sm text-muted">{{ formatDay(s.published_on) }}</p>
+{{/if}}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="tx-btn tx-btn-outline" onclick="{{ open(s) }}" aria-label="{{ 'Edit ' + s.title }}">Edit</button>
+{{#if s.published}}
+          <a href="{{ `/stories/${s.slug}` }}" class="tx-btn tx-btn-ghost" aria-label="{{ 'View ' + s.title }}">View</a>
+{{/if}}
+          <button type="button" disabled="{{ saving }}" class="tx-btn tx-btn-ghost" onclick="{{ remove(s) }}" aria-label="{{ 'Delete ' + s.title }}">Delete</button>
+        </div>
+      </li>
+{{/each}}
+    </ul>
+{{/if}}
+  </div>
+{{/if}}

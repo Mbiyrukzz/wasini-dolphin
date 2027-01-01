@@ -5,6 +5,7 @@ import { InboxController } from '../controllers/InboxController.js'
 import { PaymentController } from '../controllers/PaymentController.js'
 import { DeskController } from '../controllers/DeskController.js'
 import { StaffController } from '../controllers/StaffController.js'
+import { StoryController } from '../controllers/StoryController.js'
 
 // Public routes: no login needed.
 export async function publicRoutes(router: Router) {
@@ -20,6 +21,10 @@ export async function publicRoutes(router: Router) {
   router.post('/api/public/messages', (req, res) => contact.message(req, res))
   router.get('/api/public/reviews', (req, res) => contact.reviews(req, res))
   router.post('/api/public/reviews', (req, res) => contact.review(req, res))
+
+  const stories = new StoryController()
+  router.get('/api/public/stories', (req, res) => stories.index(req, res))
+  router.get('/api/public/stories/:slug', (req, res) => stories.show(req, res))
 
   // The private link in the emails: the token is the key.
   router.get('/api/public/trips/:token', (req, res) => bookings.showLinked(req, res))
@@ -57,6 +62,11 @@ export async function protectedRoutes(router: Router) {
   router.delete('/api/staff/messages/:id', (req, res) => inbox.removeMessage(req, res))
   router.post('/api/staff/reviews/:id/publish', (req, res) => inbox.publish(req, res))
   router.delete('/api/staff/reviews/:id', (req, res) => inbox.removeReview(req, res))
+  const stories = new StoryController()
+  router.get('/api/staff/stories', (req, res) => stories.all(req, res))
+  router.post('/api/staff/stories', (req, res) => stories.create(req, res))
+  router.put('/api/staff/stories/:id', (req, res) => stories.update(req, res))
+  router.delete('/api/staff/stories/:id', (req, res) => stories.remove(req, res))
   router.get('/api/staff/closed-days', (req, res) => desk.closed(req, res))
   router.post('/api/staff/closed-days', (req, res) => desk.close(req, res))
   router.delete('/api/staff/closed-days/:day', (req, res) => desk.reopen(req, res))

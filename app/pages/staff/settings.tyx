@@ -7,6 +7,9 @@ title "Prices and settings | Wasini Dolphin One"
 needs
   Auth
 
+uses
+  Photo
+
 state
   ready: false
   denied: false
@@ -129,21 +132,14 @@ action
   }
 
   async choosePhoto(file) {
-    // Made smaller here: phone photos are huge, and this also drops the
-    // place where the photo was taken.
     this.message = ""
     if not file {
       return null
     }
-    try {
-      const picture = await createImageBitmap(file)
-      const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height))
-      const canvas = document.createElement("canvas")
-      canvas.width = Math.round(picture.width * scale)
-      canvas.height = Math.round(picture.height * scale)
-      canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height)
-      this.setPhoto("data", canvas.toDataURL("image/jpeg", 0.82))
-    } catch (err) {
+    const data = await Photo.shrink(file)
+    if data {
+      this.setPhoto("data", data)
+    } else {
       this.message = "This browser can't open that file. Choose a JPEG or PNG photo."
     }
   }

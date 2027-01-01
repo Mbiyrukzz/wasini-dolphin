@@ -1,0 +1,47 @@
+page StoriesPage
+
+import { IconArrowUpRight } from "tylix-icons"
+
+title "{{ t('Stories') }} | Wasini Dolphin One"
+
+head
+  <meta name="description" content="{{ t('News and stories from the boat, the reef and Wasini Island.') }}">
+  <link rel="canonical" href="{{ (catalogue.data?.origin ?? '') + '/stories' }}">
+  <meta property="og:site_name" content="Wasini Dolphin One">
+  <meta property="og:title" content="{{ t('Stories') }}">
+  <meta property="og:description" content="{{ t('News and stories from the boat, the reef and Wasini Island.') }}">
+  <meta property="og:url" content="{{ (catalogue.data?.origin ?? '') + '/stories' }}">
+  <meta property="og:image" content="{{ (catalogue.data?.origin ?? '') + '/images/share.jpg' }}">
+
+load
+  stories: GET `/api/public/stories?lang=${getLocale()}` required
+  catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
+
+template
+  <div class="wd-wrap py-12 md:py-16">
+    <h1 class="wd-h2">{{ t("Stories") }}</h1>
+    <p class="wd-lead">{{ t("News and stories from the boat, the reef and Wasini Island.") }}</p>
+{{#if (stories.data ?? []).length > 0}}
+    <div class="wd-trips">
+{{#each s in stories.data}}
+      <a href="{{ `/stories/${s.slug}` }}" class="wd-trip">
+        <div class="{{ s.image ? 'wd-trip-photo' : 'wd-trip-photo wd-trip-painted' }}">
+{{#if s.image}}
+          <img src="{{ s.image }}" alt="{{ s.imageAlt }}" loading="lazy" />
+{{/if}}
+        </div>
+        <div class="wd-trip-body">
+          <div class="min-w-0">
+            <time class="text-sm text-muted" datetime="{{ s.day }}">{{ s.date }}</time>
+            <h2 class="break-words" lang="{{ s.lang }}">{{ s.title }}</h2>
+            <p class="break-words" lang="{{ s.lang }}">{{ s.excerpt }}</p>
+          </div>
+          <span class="wd-go" aria-hidden="true"><IconArrowUpRight class="w-5 h-5" /></span>
+        </div>
+      </a>
+{{/each}}
+    </div>
+{{#else}}
+    <p class="wd-summary p-8 mt-8 text-soft">{{ t("There are no stories here yet. Come back soon.") }}</p>
+{{/if}}
+  </div>

@@ -289,6 +289,20 @@ export interface ApiRoutes {
     response: unknown
     auth: false
   }
+  "GET /api/public/stories": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
+  "GET /api/public/stories/:slug": {
+    params: { slug: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
   "GET /api/public/trips/:token": {
     params: { token: string | number }
     query: Record<string, string | number | boolean | undefined>
@@ -464,6 +478,34 @@ export interface ApiRoutes {
     response: unknown
     auth: true
   }
+  "GET /api/staff/stories": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "POST /api/staff/stories": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "DELETE /api/staff/stories/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "PUT /api/staff/stories/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
 }
 
 export interface RouteClient {
@@ -524,6 +566,10 @@ export interface RouteClient {
       index(options?: RouteOptions<ApiRoutes["GET /api/public/reviews"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/reviews"]['response']>>
       store(body?: ApiRoutes["POST /api/public/reviews"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/reviews"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/reviews"]['response']>>
     }
+    stories: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/public/stories"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/stories"]['response']>>
+      show(params: ApiRoutes["GET /api/public/stories/:slug"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/stories/:slug"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/stories/:slug"]['response']>>
+    }
     trips: {
       show(params: ApiRoutes["GET /api/public/trips/:token"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/trips/:token"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/trips/:token"]['response']>>
       cancel(params: ApiRoutes["POST /api/public/trips/:token/cancel"]['params'], body?: ApiRoutes["POST /api/public/trips/:token/cancel"]['body'], options?: RouteOptions<ApiRoutes["POST /api/public/trips/:token/cancel"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/public/trips/:token/cancel"]['response']>>
@@ -566,6 +612,12 @@ export interface RouteClient {
           store(params: ApiRoutes["POST /api/staff/settings/trips/:slug/photo"]['params'], body?: ApiRoutes["POST /api/staff/settings/trips/:slug/photo"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/settings/trips/:slug/photo"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/settings/trips/:slug/photo"]['response']>>
         }
       }
+    }
+    stories: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/staff/stories"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/staff/stories"]['response']>>
+      store(body?: ApiRoutes["POST /api/staff/stories"]['body'], options?: RouteOptions<ApiRoutes["POST /api/staff/stories"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/staff/stories"]['response']>>
+      destroy(params: ApiRoutes["DELETE /api/staff/stories/:id"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/staff/stories/:id"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/staff/stories/:id"]['response']>>
+      update(params: ApiRoutes["PUT /api/staff/stories/:id"]['params'], body?: ApiRoutes["PUT /api/staff/stories/:id"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/staff/stories/:id"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/staff/stories/:id"]['response']>>
     }
   }
   /** Any route by "METHOD /path". */

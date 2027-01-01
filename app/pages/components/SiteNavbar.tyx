@@ -14,6 +14,7 @@ computed
       { label: t("Trips"), href: "/#trips" },
       { label: t("The boat"), href: "/#boat" },
       { label: t("Your day"), href: "/#day" },
+      { label: t("Stories"), href: "/stories" },
       { label: t("Reviews"), href: "/reviews" },
       { label: t("Contact"), href: "/contact" }
     ]
