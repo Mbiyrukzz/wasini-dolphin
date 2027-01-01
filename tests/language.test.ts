@@ -23,6 +23,7 @@ test('messages the server sends to guests are translated', () => {
     ['app/validators/BookingValidator.ts', /'((?:Enter|Choose|How many|At least|Add|Keep|Online|We) [^']+)'/g],
     ['app/validators/MessageValidator.ts', /'((?:Enter|Choose|Write|Keep) [^']+)'/g],
     ['app/services/Deposits.ts', /error: '([^']+)'/g],
+    ['app/services/PriceLines.ts', /(?:error: |say\(locale, )'([^']+)'/g],
     ['app/controllers/BookingController.ts', /say\([\w.]+, '([^']+)'/g],
     ['app/mail/BookingMail.ts', /tr\('([^']+)'/g],
   ]

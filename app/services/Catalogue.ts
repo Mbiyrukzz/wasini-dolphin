@@ -123,7 +123,9 @@ export async function findTrip(slug: unknown): Promise<Trip | undefined> {
 /** The trip in one language, for a page or an email. */
 export function inLanguage(trip: Trip, locale: Locale) {
   const { sw, hidden, ownPhoto, ...rest } = trip
-  return locale === 'sw' ? { ...rest, ...sw } : rest
+  if (locale !== 'sw') return rest
+  const { extras: words, ...text } = sw
+  return { ...rest, ...text, extras: rest.extras?.map((e) => ({ ...e, ...words?.[e.id] })) }
 }
 
 export function maxGuests(site: Site): number {

@@ -1,11 +1,16 @@
 page StaffNew
 
+import ExtraFields from "../components/ExtraFields"
+import PriceLines from "../components/PriceLines"
 import StaffNav from "../components/StaffNav"
 
 title "Add a booking | Wasini Dolphin One"
 
 needs
   Auth
+
+uses
+  Bill
 
 load
   catalogue: GET "/api/public/catalogue"
@@ -15,6 +20,7 @@ state
   denied: false
   today: ""
   form: { package: "", departure: "", date: "", adults: 2, children: 0, name: "", phone: "", email: "", total_price: "", notes: "", locale: "en", resident: false }
+  counts: {}
   touched: false
   errors: {}
   error: ""
@@ -26,6 +32,14 @@ computed
   hasLocal() {
     const p = this.trip()
     return not p?.priceBoat and (p?.fares?.length > 0 or not not p?.priceAdultResident)
+  }
+
+  extras() {
+    return this.trip()?.extras ?? []
+  }
+
+  lines() {
+    return this.extras.length > 0 ? Bill.lines(this.trip(), this.counts, this.form.departure) : []
   }
 
   whatsappLink() {
@@ -52,6 +66,12 @@ action
     }
   }
 
+  setCount(id, value) {
+    this.counts = { ...this.counts, [id]: value }
+    this.set("adults", Bill.people(this.trip(), this.counts, false))
+    this.set("children", Bill.people(this.trip(), this.counts, true))
+  }
+
   trip() {
     return (this.catalogue.data?.packages ?? []).find(x => x.slug is this.form.package)
   }
@@ -61,6 +81,9 @@ action
     const p = this.trip()
     const kids = Number(this.form.children) or 0
     const adults = Number(this.form.adults) or 0
+    if p?.extras?.length > 0 {
+      return Bill.shillings(Bill.lines(p, this.counts, this.form.departure), this.catalogue.data?.site?.usdRate ?? 0)
+    }
     if p?.priceBoat {
       return p.priceBoat
     }
@@ -82,6 +105,7 @@ action
   another() {
     this.made = null
     this.touched = false
+    this.counts = {}
     this.form = { ...this.form, name: "", phone: "", email: "", notes: "", total_price: "" }
     this.form = { ...this.form, total_price: this.suggest() }
   }
@@ -97,6 +121,12 @@ action
     const body = { ...this.form, adults: Number(this.form.adults), children: Number(this.form.children), total_price: price is "" ? null : Number(price), resident: this.form.resident and this.hasLocal, overbook: this.full }
     if this.form.email.trim() is "" {
       body.email = null
+    }
+    if this.extras.length > 0 {
+      Object.assign(body, {
+        adults: Bill.people(this.trip(), this.counts, false), children: Bill.people(this.trip(), this.counts, true),
+        extras: Object.fromEntries(this.extras.map(e => [e.id, Number(this.counts[e.id]) or 0]))
+      })
     }
     const result = await useApi("/api/staff/bookings", { method: "POST", body: body })
     if result.ok {
@@ -179,6 +209,9 @@ template
         <p class="wd-error" role="alert">{{ errors.date?.[0] }}</p>
 {{/if}}
       </div>
+{{#if extras.length > 0}}
+      <ExtraFields extras="{{ extras }}" counts="{{ counts }}" error="{{ errors.extras?.[0] ?? errors.adults?.[0] ?? '' }}" change="{{ (id, value) => setCount(id, value) }}" />
+{{#else}}
       <div class="wd-field">
         <label for="n-adults" class="tx-label">Adults</label>
         <input id="n-adults" type="number" min="1" class="tx-input" value="{{ form.adults }}" oninput="{{ set('adults', event.target.value) }}" />
@@ -193,6 +226,7 @@ template
         <p class="wd-error" role="alert">{{ errors.children?.[0] }}</p>
 {{/if}}
       </div>
+{{/if}}
       <div class="wd-field">
         <label for="n-name" class="tx-label">Guest’s name</label>
         <input id="n-name" type="text" class="tx-input" value="{{ form.name }}" oninput="{{ set('name', event.target.value) }}" />
@@ -229,6 +263,10 @@ template
         <input id="n-price" type="number" min="0" step="1" class="tx-input" value="{{ form.total_price }}" oninput="{{ set('total_price', event.target.value) }}" />
 {{#if errors.total_price}}
         <p class="wd-error" role="alert">{{ errors.total_price?.[0] }}</p>
+{{/if}}
+{{#if lines.length > 0}}
+        <div class="mt-3"><PriceLines lines="{{ lines }}" confirmed="{{ false }}" /></div>
+        <p class="text-sm text-muted">That makes {{ Bill.text(lines) }}. Enter the whole price in shillings.</p>
 {{/if}}
       </div>
       <div class="wd-field sm:col-span-2">

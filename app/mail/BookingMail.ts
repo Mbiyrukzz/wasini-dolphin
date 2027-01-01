@@ -4,6 +4,7 @@ import { packages } from '../data/packages.js'
 import type { Site } from '../data/site.js'
 import type { BookingAttributes } from '../models/Booking.js'
 import { getSite } from '../services/Catalogue.js'
+import { linesText } from '../services/PriceLines.js'
 import { dayText, priceText, say } from '../services/Say.js'
 import { guestOf, tripName, tripUrl } from '../services/Trips.js'
 
@@ -58,6 +59,7 @@ class BookingMail extends Mailable {
       from: this.extra.from ? dayText(locale, this.extra.from) : '',
     }
     const tr = (text: string) => say(locale, text, values)
+    const made = linesText(b, locale)
     const rows = [
       [tr('Reference'), b.reference],
       [tr('Trip'), values.trip],
@@ -65,7 +67,8 @@ class BookingMail extends Mailable {
       [tr('Leaving from'), b.departure],
       [tr('Adults'), b.adults],
       [tr('Children'), b.children],
-      [tr('Price'), priceText(b) || tr('To be confirmed')],
+      ...made.rows,
+      [tr('Price'), priceText(b) || made.sum || tr('To be confirmed')],
     ]
     // Only the office gets what was typed freely: the guest's address isn't
     // checked, so our mail must not carry a stranger's message to it.

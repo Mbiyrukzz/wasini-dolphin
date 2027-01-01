@@ -7,6 +7,7 @@ import { User } from '../models/User.js'
 import { coastDay } from '../validators/BookingValidator.js'
 import { mpesaReady } from './Mpesa.js'
 import { cardsReady } from './Paystack.js'
+import { showLines } from './PriceLines.js'
 
 // No look-alike characters: references get read out over the phone.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -87,7 +88,7 @@ export async function paymentsFor(ids: number[]): Promise<Map<number, PaymentAtt
 
 /** A booking as its own guest may see it. */
 export function present(b: BookingAttributes, site: Site, payments: PaymentAttributes[] = []) {
-  const { user_id, reminded, thanked, source, guest_name, guest_email, package_name_sw, ...rest } = b
+  const { user_id, reminded, thanked, source, guest_name, guest_email, package_name_sw, price_lines, ...rest } = b
   const paid = payments.filter((p) => p.status === 'paid')
   const deposit = depositFor(b, site)
   const open = b.trip_date >= coastDay(1)
@@ -97,6 +98,7 @@ export function present(b: BookingAttributes, site: Site, payments: PaymentAttri
   return {
     ...rest,
     package_name: tripName(b),
+    lines: showLines(b, b.locale),
     token: tripToken(b),
     can_cancel: (b.status === 'requested' || b.status === 'confirmed') && open,
     deposit,

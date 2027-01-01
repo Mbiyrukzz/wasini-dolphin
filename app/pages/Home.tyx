@@ -81,7 +81,7 @@ template
           <div class="flex flex-wrap gap-3 mt-8">
             <a href="{{ `/book?package=${priced.slug}` }}" class="tx-btn tx-btn-primary wd-btn-lg">{{ t("Book a seat") }}</a>
 {{#if whole}}
-            <a href="{{ `/packages/${whole.slug}` }}" class="tx-btn tx-btn-outline wd-btn-lg">{{ whole.name }}: KES {{ whole.priceBoat.toLocaleString("en-KE") }}</a>
+            <a href="{{ `/packages/${whole.slug}` }}" class="tx-btn tx-btn-outline wd-btn-lg whitespace-normal text-center">{{ whole.name }}: KES {{ whole.priceBoat.toLocaleString("en-KE") }}</a>
 {{/if}}
           </div>
         </div>

@@ -9,7 +9,9 @@ import { getSite, getTrips, savePhotoOf, toLocale } from '../services/Catalogue.
 import { closedDays, dayWarning } from '../services/Days.js'
 import { mpesaReady } from '../services/Mpesa.js'
 import { cardsReady } from '../services/Paystack.js'
+import { priceLines, readExtras } from '../services/PriceLines.js'
 import { removePhoto, savePhoto } from '../services/Photos.js'
+import { say } from '../services/Say.js'
 import { depositFor, newReference } from '../services/Trips.js'
 import { coastDay, isRealDay, validateBooking } from '../validators/BookingValidator.js'
 import { allowed, forStaff } from './StaffController.js'
@@ -40,11 +42,14 @@ export class DeskController {
     const [site, trips] = await Promise.all([getSite(), getTrips()])
     const { errors } = validateBooking(body, { trips: trips.map((t) => t.slug), maxGuests: MAX_GROUP, staff: true })
     Object.assign(errors, validate(body, { total_price: total }).errors)
+    const [adults, children] = [Number(body.adults), Number(body.children)]
+    const wanted = trips.find((t) => t.slug === body.package)
+    const extras = wanted?.extras ? readExtras(wanted, body.extras, adults, children) : null
+    if (extras?.error && !errors.adults && !errors.children) errors.extras = [say('en', extras.error, { count: wanted?.maxGuests })]
     if (Object.keys(errors).length) return res.status(422).json({ errors })
 
-    const trip = trips.find((t) => t.slug === body.package)!
+    const trip = wanted!
     const day = String(body.date)
-    const [adults, children] = [Number(body.adults), Number(body.children)]
     if (body.overbook !== true) {
       const warning = await dayWarning(site, day, trip.slug, adults + children)
       if (warning) return res.status(409).json({ code: 'FULL', error: warning })
@@ -66,6 +71,7 @@ export class DeskController {
       phone: String(body.phone).trim(),
       notes: String(body.notes ?? '').trim() || null,
       total_price: Number(body.total_price),
+      price_lines: extras?.counts ? JSON.stringify(priceLines(trip, extras.counts, { adults, children, departure: String(body.departure), resident: false })) : null,
       status: 'confirmed',
       source: 'staff',
       resident: body.resident === true ? 1 : 0,

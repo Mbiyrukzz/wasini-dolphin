@@ -38,6 +38,11 @@ action
     return b.total_price is null ? 0 : b.total_price - (b.paid ?? 0)
   }
 
+  extras(b) {
+    // Tickets to buy, dives and lunches: the boat itself is not news to the crew.
+    return (b.lines ?? []).filter(l => l.id is not "trip" and l.id is not "transport")
+  }
+
   money(n) {
     return "KES " + n.toLocaleString("en-KE")
   }
@@ -107,6 +112,9 @@ template
           <p>{{ b.adults }} adults, {{ b.children }} children</p>
           <p>{{ b.package_name }}</p>
           <p class="text-soft">From {{ b.departure }}</p>
+{{#each l in extras(b)}}
+          <p class="text-sm">{{ l.count }} × {{ l.label }}</p>
+{{/each}}
         </div>
         <div>
           <p class="font-semibold">{{ owed(b) > 0 ? "To pay: " + money(owed(b)) : "Paid" }}{{ b.resident ? ", citizen or resident price" : "" }}</p>

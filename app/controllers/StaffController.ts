@@ -6,6 +6,7 @@ import { Booking, type BookingAttributes, type BookingStatus } from '../models/B
 import { User, type UserAttributes } from '../models/User.js'
 import { departures, getSite, getTrips, saveSite, saveTrip } from '../services/Catalogue.js'
 import { mpesaReady } from '../services/Mpesa.js'
+import { showLines } from '../services/PriceLines.js'
 import { isStaff } from '../services/StaffAccess.js'
 import { closedDays, dayWarning } from '../services/Days.js'
 import { cardsReady } from '../services/Paystack.js'
@@ -43,7 +44,7 @@ export async function forStaff(rows: BookingAttributes[]) {
   const users = ids.length ? ((await User.query().whereIn('id', ids).get()) as unknown as UserAttributes[]) : []
   const byId = new Map(users.map((u) => [u.id, u]))
   const payments = await paymentsFor(rows.map((b) => b.id))
-  return rows.map(({ user_id, reminded, thanked, ...b }) => {
+  return rows.map(({ user_id, reminded, thanked, price_lines, ...b }) => {
     const user = user_id ? byId.get(user_id) : undefined
     return {
       ...b,
@@ -52,7 +53,8 @@ export async function forStaff(rows: BookingAttributes[]) {
       paid: (payments.get(b.id) ?? []).filter((p) => p.status === 'paid').reduce((n, p) => n + p.amount, 0),
       receipt: payments.get(b.id)?.find((p) => p.status === 'paid')?.receipt ?? null,
       uses_boat: packages.find((p) => p.slug === b.package_slug)?.usesBoat ?? true,
-      token: tripToken({ user_id, reminded, thanked, ...b }),
+      lines: showLines({ price_lines }, 'en'),
+      token: tripToken({ user_id, reminded, thanked, price_lines, ...b }),
     }
   })
 }

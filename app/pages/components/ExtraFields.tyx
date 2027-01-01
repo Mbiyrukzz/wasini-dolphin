@@ -1,0 +1,53 @@
+component ExtraFields
+
+// Who is coming, by park ticket, and what they add to the trip. change(id,
+// value) is called for every box.
+
+uses
+  Bill
+
+props
+  extras: any
+  counts: any
+  error: string
+  change: any
+
+computed
+  groups() {
+    return [
+      { id: "ticket", title: t("Who is coming?"), text: t("Each group pays its own park ticket. You pay us, and we pay the park."), list: this.extras.filter(e => e.kind is "ticket") },
+      { id: "option", title: t("Add to your trip (optional)"), text: "", list: this.extras.filter(e => e.kind is "option") }
+    ]
+  }
+
+action
+  price(e) {
+    return e.each is null ? t("Confirmed on request") : t("{price} each", { price: Bill.money(e.each, e.currency) })
+  }
+
+template
+  <div class="sm:col-span-2 grid gap-8">
+{{#each g in groups}}
+    <fieldset class="border-0 p-0 m-0 min-w-0">
+      <legend class="text-lg font-semibold p-0">{{ g.title }}</legend>
+{{#if g.text}}
+      <p class="text-sm text-muted mt-1">{{ g.text }}</p>
+{{/if}}
+{{#if g.id is "ticket" and error}}
+      <p class="wd-error" role="alert">{{ error }}</p>
+{{/if}}
+{{#each e in g.list}}
+      <div class="wd-count">
+        <div class="min-w-0">
+          <label for="{{ 'x-' + e.id }}">{{ e.label }}</label>
+          <p>{{ price(e) }}</p>
+{{#if e.note}}
+          <p>{{ e.note }}</p>
+{{/if}}
+        </div>
+        <input id="{{ 'x-' + e.id }}" type="number" inputmode="numeric" min="0" class="tx-input" placeholder="0" value="{{ counts[e.id] ?? '' }}" oninput="{{ change(e.id, event.target.value) }}" />
+      </div>
+{{/each}}
+    </fieldset>
+{{/each}}
+  </div>

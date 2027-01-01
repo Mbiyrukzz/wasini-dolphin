@@ -1,11 +1,14 @@
 page BookTrip
 
+import ExtraFields from "./components/ExtraFields"
+import PriceLines from "./components/PriceLines"
 import { IconCheckCircle } from "tylix-icons"
 
 title "{{ t('Book a trip') }} | Wasini Dolphin One"
 
 uses
   Auth
+  Bill
 
 load
   catalogue: GET `/api/public/catalogue?lang=${getLocale()}`
@@ -16,6 +19,7 @@ state
   date: ""
   adults: 2
   children: 0
+  counts: {}
   name: ""
   email: ""
   phone: ""
@@ -33,6 +37,26 @@ computed
     return (this.catalogue.data?.packages ?? []).find(p => p.slug is this.trip) ?? null
   }
 
+  byTicket() {
+    // The group is counted by park ticket instead of adults and children.
+    return this.selected?.extras?.length > 0
+  }
+
+  group() {
+    if this.byTicket {
+      return { adults: Bill.people(this.selected, this.counts, false), children: Bill.people(this.selected, this.counts, true) }
+    }
+    return { adults: Number(this.adults), children: Number(this.children) }
+  }
+
+  lines() {
+    return this.byTicket ? Bill.lines(this.selected, this.counts, this.departure) : []
+  }
+
+  groupError() {
+    return this.errors.extras?.[0] ?? this.errors.adults?.[0] ?? this.errors.children?.[0] ?? ""
+  }
+
   localPrice() {
     // The words for the box that asks for the citizen or resident price.
     const p = this.selected
@@ -47,6 +71,9 @@ computed
 
   price() {
     const p = this.selected
+    if this.byTicket {
+      return Bill.text(this.lines)
+    }
     if p?.priceBoat {
       return "KES " + p.priceBoat.toLocaleString("en-KE")
     }
@@ -93,17 +120,27 @@ action
     this.resident = value
   }
 
+  setCount(id, value) {
+    this.counts = { ...this.counts, [id]: value }
+  }
+
+  wanted() {
+    const list = (this.selected?.extras ?? []).map(e => [e.id, Number(this.counts[e.id]) or 0])
+    return Object.fromEntries(list)
+  }
+
   fields() {
     return {
       package: this.trip,
       departure: this.departure,
       date: this.date,
-      adults: Number(this.adults),
-      children: Number(this.children),
+      adults: this.group.adults,
+      children: this.group.children,
       phone: this.phone,
       notes: this.notes,
       locale: getLocale(),
       resident: this.resident and this.localPrice is not "",
+      ...(this.byTicket ? { extras: this.wanted() } : {}),
       ...(Auth.user ? {} : { name: this.name, email: this.email })
     }
   }
@@ -119,7 +156,9 @@ action
     if not this.date {
       found.date = [t("Choose a date.")]
     }
-    if not (Number(this.adults) >= 1) {
+    if this.byTicket and this.group.adults + this.group.children is 0 {
+      found.extras = [t("Tell us who is coming, so that we buy the right park tickets.")]
+    } else if not (this.group.adults >= 1) {
       found.adults = [t("At least one adult has to come along.")]
     }
     if this.phone.trim() is "" {
@@ -247,6 +286,9 @@ template
 {{/if}}
         </div>
 
+{{#if byTicket}}
+        <ExtraFields extras="{{ selected.extras }}" counts="{{ counts }}" error="{{ groupError }}" change="{{ (id, value) => setCount(id, value) }}" />
+{{#else}}
         <div class="wd-field">
           <label for="b-adults" class="tx-label">{{ t("Adults") }}</label>
           <input id="b-adults" type="number" min="1" max="{{ catalogue.data?.maxGuests ?? 20 }}" class="tx-input" bind:value="{{ adults }}" aria-invalid="{{ errors.adults ? 'true' : 'false' }}" />
@@ -262,6 +304,7 @@ template
           <p class="wd-error" role="alert">{{ errors.children?.[0] }}</p>
 {{/if}}
         </div>
+{{/if}}
 
 {{#if localPrice}}
         <label class="sm:col-span-2 flex items-center gap-3"><input id="b-resident" type="checkbox" class="tx-check" checked="{{ resident }}" onchange="{{ setResident(event.target.checked) }}" /> {{ localPrice }}</label>
@@ -318,9 +361,15 @@ template
           <dl>
             <dt>{{ t("Leaving from") }}</dt><dd>{{ departure or t("Not chosen yet") }}</dd>
             <dt>{{ t("Date") }}</dt><dd>{{ formatDay(date) }}</dd>
-            <dt>{{ t("Guests") }}</dt><dd>{{ (Number(adults) or 0) + (Number(children) or 0) }}</dd>
+            <dt>{{ t("Guests") }}</dt><dd>{{ (group.adults or 0) + (group.children or 0) }}</dd>
+{{#if not byTicket}}
             <dt>{{ t("Price") }}</dt><dd>{{ price }}</dd>
+{{/if}}
           </dl>
+{{#if byTicket}}
+          <PriceLines lines="{{ lines }}" confirmed="{{ false }}" />
+          <p class="wd-sum"><span>{{ t("Price") }}</span><strong>{{ price }}</strong></p>
+{{/if}}
         </div>
       </aside>
     </div>

@@ -5,6 +5,7 @@ import { Booking, type BookingAttributes } from '../models/Booking.js'
 import { User, type UserAttributes } from '../models/User.js'
 import { departures, findTrip, getSite, getTrips, hasLocalPrice, inLanguage, maxGuests, quote, toLocale } from '../services/Catalogue.js'
 import { isClosed } from '../services/Days.js'
+import { priceLines, readExtras, sumOf } from '../services/PriceLines.js'
 import { payDeposit, payDepositByCard, refreshPayment } from '../services/Deposits.js'
 import { publishedReviews } from '../services/Reviews.js'
 import { say } from '../services/Say.js'
@@ -96,12 +97,15 @@ export class BookingController {
     const locale = toLocale(body.locale)
     const [site, trips] = await Promise.all([getSite(), getTrips()])
     const onSale = trips.filter((t) => !t.hidden)
-    const { valid, errors } = validateBooking(body, { trips: onSale.map((t) => t.slug), maxGuests: maxGuests(site), guest: !user, locale })
-    if (!valid) return res.status(422).json({ errors })
-
-    const trip = onSale.find((t) => t.slug === body.package)!
+    const { errors } = validateBooking(body, { trips: onSale.map((t) => t.slug), maxGuests: maxGuests(site), guest: !user, locale })
     const adults = Number(body.adults)
     const children = Number(body.children)
+    const wanted = onSale.find((t) => t.slug === body.package)
+    const extras = wanted?.extras ? readExtras(wanted, body.extras, adults, children) : null
+    if (extras?.error && !errors.adults && !errors.children) errors.extras = [say(locale, extras.error, { count: wanted?.maxGuests })]
+    if (Object.keys(errors).length) return res.status(422).json({ errors })
+
+    const trip = wanted!
     const day = String(body.date)
 
     if (await isClosed(day)) return res.status(422).json({ errors: { date: [say(locale, 'We have no trips that day. Choose another date.')] } })
@@ -117,7 +121,11 @@ export class BookingController {
 
     // The price always comes from our list, never from the request.
     const resident = body.resident === true && hasLocalPrice(trip)
-    const price = quote(trip, { adults, children, departure: String(body.departure), resident })
+    const group = { adults, children, departure: String(body.departure), resident }
+    const lines = extras?.counts ? priceLines(trip, extras.counts, group) : null
+    const sum = lines && sumOf(lines)
+    // Dollars, or something without a price yet: staff set the total in shillings.
+    const price = sum ? { kes: sum.open || sum.usd ? null : sum.kes, usd: null } : quote(trip, group)
 
     const booking = (await Booking.create({
       user_id: user?.id ?? null,
@@ -136,6 +144,7 @@ export class BookingController {
       notes: String(body.notes ?? '').trim() || null,
       total_price: price.kes,
       quote_usd: price.usd,
+      price_lines: lines && JSON.stringify(lines),
       resident: resident ? 1 : 0,
       status: 'requested',
       reminded: 0,

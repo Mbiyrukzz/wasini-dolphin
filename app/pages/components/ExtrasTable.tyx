@@ -1,0 +1,35 @@
+component ExtrasTable
+
+// Park tickets and what guests can add, with prices, on a trip's own page.
+
+uses
+  Bill
+
+props
+  extras: any
+
+computed
+  groups() {
+    return [
+      { id: "ticket", title: t("Marine park tickets"), text: t("Each guest needs one. You pay us, and we pay the park."), list: this.extras.filter(e => e.kind is "ticket") },
+      { id: "option", title: t("You can add"), text: "", list: this.extras.filter(e => e.kind is "option") }
+    ]
+  }
+
+template
+  <div>
+{{#each g in groups}}
+    <h2 class="text-lg mt-8">{{ g.title }}</h2>
+{{#if g.text}}
+    <p class="text-soft mt-1">{{ g.text }}</p>
+{{/if}}
+    <ul class="wd-lines" style="margin-top:0.75rem">
+{{#each e in g.list}}
+      <li>
+        <span>{{ e.label }}{{#if e.note}}<small class="block text-muted mt-0.5">{{ e.note }}</small>{{/if}}</span>
+        <span>{{ e.each is null ? t("Price on request") : Bill.money(e.each, e.currency) }}</span>
+      </li>
+{{/each}}
+    </ul>
+{{/each}}
+  </div>

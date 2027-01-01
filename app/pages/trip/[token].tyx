@@ -1,10 +1,15 @@
 page TripLink
 
+import PriceLines from "../components/PriceLines"
+
 title "{{ t('Your trip') }} | Wasini Dolphin One"
 
 head
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
+
+uses
+  Bill
 
 props
   token: string
@@ -47,6 +52,9 @@ action
     // A foreign guest is quoted in dollars; the crew confirm it in shillings.
     const usd = this.b.quote_usd ? "US$" + this.b.quote_usd.toLocaleString("en-US") : ""
     if this.b.total_price is null {
+      if this.b.lines?.length > 0 {
+        return Bill.text(this.b.lines)
+      }
       return usd ? usd : t("To be confirmed")
     }
     return usd ? this.money(this.b.total_price) + " (" + usd + ")" : this.money(this.b.total_price)
@@ -187,8 +195,14 @@ template
         <dl>
           <dt>{{ t("Reference") }}</dt><dd>{{ b.reference }}</dd>
           <dt>{{ t("Guests") }}</dt><dd>{{ guests }}</dd>
+{{#if not b.lines?.length}}
           <dt>{{ t("Price") }}</dt><dd>{{ price() }}</dd>
+{{/if}}
         </dl>
+{{#if b.lines?.length}}
+        <PriceLines lines="{{ b.lines }}" confirmed="{{ b.total_price is not null }}" />
+        <p class="wd-sum"><span>{{ t("Price") }}</span><strong>{{ price() }}</strong></p>
+{{/if}}
         <p class="text-sm text-muted mt-6">{{ t("Keep this link private: anyone who has it can see and cancel your trip.") }}</p>
       </aside>
     </div>

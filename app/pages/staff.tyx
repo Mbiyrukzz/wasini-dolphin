@@ -1,11 +1,15 @@
 page StaffBookings
 
+import PriceLines from "./components/PriceLines"
 import StaffNav from "./components/StaffNav"
 
 title "Bookings | Wasini Dolphin One"
 
 needs
   Auth
+
+uses
+  Bill
 
 state
   ready: false
@@ -82,7 +86,7 @@ action
     this.openId = b.id
     this.mode = mode
     // A price quoted in dollars is turned into shillings at the rate in the settings.
-    this.price = b.total_price ?? (b.quote_usd and this.usdRate > 0 ? Math.round(b.quote_usd * this.usdRate) : "")
+    this.price = b.total_price ?? (b.lines?.length > 0 ? Bill.shillings(b.lines, this.usdRate) : b.quote_usd and this.usdRate > 0 ? Math.round(b.quote_usd * this.usdRate) : "")
     this.note = ""
     this.date = ""
     this.amount = ""
@@ -116,6 +120,14 @@ action
     }
     const others = this.bookings.filter(x => x.trip_date is b.trip_date and x.uses_boat and x.id is not b.id and x.status is "confirmed")
     return others.reduce((n, x) => n + x.adults + x.children, 0) + b.adults + b.children > this.seats
+  }
+
+  quoted(b) {
+    // What the website told the guest, when it wasn't simply a sum in shillings.
+    if b.lines?.length > 0 {
+      return b.total_price is null ? Bill.text(b.lines) : ""
+    }
+    return b.quote_usd ? "US$" + b.quote_usd.toLocaleString("en-US") : ""
   }
 
   owed(b) {
@@ -268,7 +280,7 @@ template
             <p class="text-sm text-muted mt-1">Reference {{ b.reference }}</p>
           </div>
           <div class="md:text-right">
-            <p class="font-semibold">{{ b.total_price is null ? (b.quote_usd ? "Quoted US$" + b.quote_usd.toLocaleString("en-US") : "No price yet") : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
+            <p class="font-semibold">{{ b.total_price is null ? (quoted(b) ? "Quoted " + quoted(b) : "No price yet") : "KES " + b.total_price.toLocaleString("en-KE") }}</p>
 {{#if b.paid > 0}}
             <p class="text-sm mt-1">Paid: KES {{ b.paid.toLocaleString("en-KE") }}{{ b.receipt ? " (" + b.receipt + ")" : "" }}</p>
 {{#if b.status is "cancelled"}}
@@ -298,6 +310,9 @@ template
           </div>
         </div>
 
+{{#if b.lines?.length}}
+        <div class="max-w-2xl mt-5"><PriceLines lines="{{ b.lines }}" confirmed="{{ b.total_price is not null }}" /></div>
+{{/if}}
 {{#if b.notes}}
         <p class="mt-5 whitespace-pre-line break-words"><strong>Guest’s note:</strong> {{ b.notes }}</p>
 {{/if}}
@@ -312,8 +327,8 @@ template
           <div class="wd-field">
             <label for="s-price" class="tx-label">Total price for the group, in KES</label>
             <input id="s-price" type="number" min="0" step="1" class="tx-input" bind:value="{{ price }}" />
-{{#if b.quote_usd}}
-            <p class="text-sm text-muted mt-1.5">The website quoted this guest US${{ b.quote_usd.toLocaleString("en-US") }}. Enter it in shillings.{{ usdRate > 0 ? " We used your rate of " + usdRate + "." : "" }}</p>
+{{#if quoted(b)}}
+            <p class="text-sm text-muted mt-1.5">The website quoted this guest {{ quoted(b) }}. Enter the whole price in shillings.{{ usdRate > 0 ? " We used your rate of " + usdRate + "." : "" }}</p>
 {{/if}}
           </div>
 {{/if}}

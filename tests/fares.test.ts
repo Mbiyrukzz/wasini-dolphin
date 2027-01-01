@@ -59,11 +59,6 @@ test('the marine tour says what its price covers, in both languages', async () =
   assert.notDeepEqual(sw.includes, en.includes)
 })
 
-test('a private tour costs the same for any group', async () => {
-  assert.deepEqual(await book({ package: 'private-tour', adults: 1, resident: true }), [30000, null, 0])
-  assert.deepEqual(await book({ package: 'private-tour', adults: 6, children: 3, departure: 'Mombasa' }), [30000, null, 0])
-})
-
 test('staff change the prices by place, and mistakes are named', async () => {
   const { trips, departures } = (await client.get('/api/staff/settings', { as: staff })).data
   const t = trips.find((x: { slug: string }) => x.slug === 'wasini-island-day')

@@ -7,6 +7,9 @@ title "{{ t('My trips') }} | Wasini Dolphin One"
 needs
   Auth
 
+uses
+  Bill
+
 state
   ready: false
   bookings: []
@@ -31,6 +34,9 @@ action
   price(b) {
     const usd = b.quote_usd ? "US$" + b.quote_usd.toLocaleString("en-US") : ""
     if b.total_price is null {
+      if b.lines?.length > 0 {
+        return Bill.text(b.lines)
+      }
       return usd ? usd : (b.status is "requested" ? t("Price to be confirmed") : "")
     }
     const kes = "KES " + b.total_price.toLocaleString("en-KE")

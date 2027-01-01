@@ -1,0 +1,63 @@
+capability Bill
+
+// The price of a trip with extras (park tickets, dives, lunch), for the
+// booking forms and wherever a booking is shown. A line is { id, label,
+// count, each, currency }; each is null while staff still have to set a price.
+// The server works it out again when a booking is sent: app/services/PriceLines.ts.
+
+state
+  unit: { KES: "KES ", USD: "US$" }
+
+action
+  money(n, currency) {
+    return this.unit[currency] + n.toLocaleString(currency is "USD" ? "en-US" : "en-KE")
+  }
+
+  lines(p, counts, departure) {
+    const list: any[] = [{ id: "trip", label: p.name, count: 1, each: p.priceBoat ?? null, currency: "KES" }]
+    if p.transportOnTop and departure and departure is not "Shimoni" {
+      list.push({ id: "transport", label: t("Transport from {place}", { place: departure }), count: 1, each: null, currency: "KES" })
+    }
+    for (const e of p.extras ?? []) {
+      const count = Number(counts[e.id]) or 0
+      if count > 0 {
+        list.push({ id: e.id, label: e.kind is "ticket" ? t("Park ticket, {who}", { who: e.label }) : e.label, count: count, each: e.each, currency: e.currency })
+      }
+    }
+    return list
+  }
+
+  people(p, counts, child) {
+    // Everyone has one ticket, so the tickets are the group.
+    return (p?.extras ?? []).filter(e => e.kind is "ticket" and (e.child is true) is child).reduce((n, e) => n + (Number(counts[e.id]) or 0), 0)
+  }
+
+  sum(lines) {
+    const add = (currency) => lines.filter(l => l.currency is currency).reduce((n, l) => n + l.count * (l.each ?? 0), 0)
+    return { kes: add("KES"), usd: add("USD"), open: lines.some(l => l.each is null) }
+  }
+
+  text(lines) {
+    const s = this.sum(lines)
+    const parts = []
+    if s.kes > 0 {
+      parts.push(this.money(s.kes, "KES"))
+    }
+    if s.usd > 0 {
+      parts.push(this.money(s.usd, "USD"))
+    }
+    if parts.length is 0 {
+      return t("To be confirmed")
+    }
+    const price = parts.join(" + ")
+    return s.open ? t("{price}, plus what we still have to confirm", { price: price }) : price
+  }
+
+  shillings(lines, usdRate) {
+    // The whole price in shillings, or "" when something is missing for it.
+    const s = this.sum(lines)
+    if s.open or (s.usd > 0 and not (usdRate > 0)) {
+      return ""
+    }
+    return Math.round(s.kes + s.usd * usdRate)
+  }

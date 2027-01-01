@@ -34,6 +34,8 @@ export interface BookingAttributes {
   total_price: number | null
   /** What a foreign guest was quoted, in US dollars. Staff set total_price when they confirm. */
   quote_usd: number | null
+  /** What the price is made of, as JSON, for trips with extras. Read it with linesOf(). */
+  price_lines: string | null
   status: BookingStatus
   /** What staff told the guest: meeting place, time, or why not. */
   staff_note: string | null
@@ -57,6 +59,7 @@ export class Booking extends Model {
     'notes',
     'total_price',
     'quote_usd',
+    'price_lines',
     'status',
     'staff_note',
     'guest_name',

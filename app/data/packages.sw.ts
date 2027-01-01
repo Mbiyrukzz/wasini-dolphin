@@ -19,17 +19,29 @@ export const swahili: Record<string, TripText> = {
     includes: ['Usafiri kutoka unapoanzia', 'Safari ya boti hadi hifadhi ya bahari', 'Ada za hifadhi ya bahari', 'Kuogelea juu ya matumbawe na kupiga mbizi, pamoja na vifaa vyote', 'Chakula'],
   },
   'private-tour': {
-    name: 'Safari ya Faragha',
-    summary: 'Boti na wahudumu wake kwa kikundi chako tu, kwa bei moja kwa wote.',
+    name: 'Safari ya Faragha ya Boti, Kisiwa cha Wasini',
+    summary: 'Boti, wahudumu na mwongozaji kwa kikundi chako tu, hadi watu 12, kwa bei moja kwa wote.',
     description:
-      'Siku yako mwenyewe baharini, bila wageni wengine botini. Tuambie unachopenda unapoweka nafasi, kama vile kutafuta pomboo, kuogelea Kisite au kusimama Wasini, na tutapanga siku pamoja nawe.',
+      'Siku yako mwenyewe baharini, bila wageni wengine botini. Tunatafuta pomboo, tunaogelea juu ya matumbawe pamoja na mwongozaji na kusimama Wasini, kwa mwendo unaokufaa kikundi chako cha hadi watu 12. Vinywaji, matunda na vitafunio vya Kiswahili vipo botini. Tiketi za hifadhi ya bahari hulipwa juu ya bei hii, na unaweza kuongeza kupiga mbizi au chakula cha mchana unapoweka nafasi.',
     imageAlt: 'Wageni wawili wakila kiamsha kinywa kwenye viti vyenye mito chini ya kivuli cha boti, karibu na ufuo wa kijani',
     stops: [
       { title: 'Panga nasi', text: 'Tuambie nani anakuja na mnataka kuona nini. Tunathibitisha mpango kabla ya safari.' },
       { title: 'Panda na kikundi chako', text: 'Kutana na wahudumu, vaa jaketi la kuokoa maisha na ukae unapopenda.' },
       { title: 'Nenda kwa mwendo wako', text: 'Pomboo, matumbawe au kisiwa, kwa mpangilio unaokufaa wewe na bahari.' },
     ],
-    bring: ['Nguo za kuogelea na taulo', 'Mafuta ya kujikinga na jua na kofia', 'Muziki au vitafunio, ukipenda'],
+    bring: ['Nguo za kuogelea na taulo', 'Mafuta ya kujikinga na jua na kofia', 'Muziki, ukipenda'],
+    includes: ['Boti nzima, pamoja na wahudumu wake', 'Kutafuta pomboo', 'Kuogelea juu ya matumbawe na mwongozaji, pamoja na vifaa', 'Majaketi ya kuokoa maisha', 'Maji, soda, matunda na vitafunio vya Kiswahili', 'Mwongozaji wa kikundi chako'],
+    excludes: ['Usafiri kutoka Mombasa au Diani. Tunaweza kuupanga: bei inategemea tunakowachukua na idadi yenu.'],
+    extras: {
+      citizen: { label: 'Watu wazima Wakenya' },
+      citizenChild: { label: 'Watoto Wakenya' },
+      resident: { label: 'Wageni wanaoishi, kufanya kazi au kusoma Kenya' },
+      african: { label: 'Wageni kutoka nchi nyingine za Afrika', note: 'Beba pasipoti au kitambulisho cha kuonyesha kwenye hifadhi.' },
+      visitor: { label: 'Wageni kutoka nje ya Afrika' },
+      visitorChild: { label: 'Watoto wasio Wakenya' },
+      dive: { label: 'Kupiga mbizi', note: 'Dakika 45 hadi 60 na mwongozaji, pamoja na vifaa vyote, kwa wanaoanza na wazoefu.' },
+      lunch: { label: 'Chakula cha mchana (bafe)', note: 'Wali wa nazi, mchuzi wa nazi, viazi, chapati, mwani na muhogo, pamoja na kaa, samaki, kuku au chakula cha mboga. Tuambie chaguo lako unapoweka nafasi.' },
+    },
   },
   'dolphin-watching': {
     name: 'Kutazama Pomboo',

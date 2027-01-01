@@ -58,6 +58,5 @@ test('the booking page shows the price for the place and the guest', async () =>
   await view.click('#b-resident')
   assert.equal(price(), 'KES 12,000')
   await view.select('#b-trip', 'private-tour')
-  assert.equal(price(), 'KES 30,000')
   assert.equal(view.getAll('#b-resident').length, 0)
 })

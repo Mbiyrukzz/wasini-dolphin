@@ -1,0 +1,31 @@
+component PriceLines
+
+// What a price is made of. confirmed: staff have set the total, so a line
+// without a price of its own is part of it.
+
+uses
+  Bill
+
+props
+  lines: any
+  confirmed: boolean
+
+action
+  label(l) {
+    // The boat and its transport are for the whole group.
+    return l.id is "trip" or l.id is "transport" ? l.label : l.count + " × " + l.label
+  }
+
+  amount(l) {
+    if l.each is null {
+      return this.confirmed ? t("Included") : t("To be confirmed")
+    }
+    return Bill.money(l.count * l.each, l.currency)
+  }
+
+template
+  <ul class="wd-lines">
+{{#each l in lines}}
+    <li><span>{{ label(l) }}</span><span>{{ amount(l) }}</span></li>
+{{/each}}
+  </ul>

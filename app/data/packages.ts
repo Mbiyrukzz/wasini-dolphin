@@ -23,6 +23,23 @@ export interface Fare {
   foreigner: number | null
 }
 
+export type Currency = 'KES' | 'USD'
+
+/** Something each person pays on top of the trip's own price. */
+export interface Extra {
+  id: string
+  /** Everyone on board needs one ticket, so tickets also count the group. Options are up to the guests. */
+  kind: 'ticket' | 'option'
+  /** A ticket for children. */
+  child?: boolean
+  label: string
+  /** More about it, in a sentence. */
+  note?: string
+  /** What one costs. null: confirmed on request. */
+  each: number | null
+  currency: Currency
+}
+
 export interface TourPackage {
   slug: string
   name: string
@@ -46,6 +63,12 @@ export interface TourPackage {
   fares?: Fare[]
   /** One price for the whole group, in shillings. It replaces every other price. */
   priceBoat?: number | null
+  /** What guests pay on top, per person. The Swahili words are in packages.sw.ts. */
+  extras?: Extra[]
+  /** Transport to Shimoni is not in the price: staff agree it with each group. */
+  transportOnTop?: boolean
+  /** The largest group the boat may carry on this trip. */
+  maxGuests?: number
   /** What the price covers, and what it doesn't. Filled in by staff. */
   includes?: string[]
   excludes?: string[]
@@ -64,6 +87,7 @@ export interface TripText {
   bring: string[]
   includes?: string[]
   excludes?: string[]
+  extras?: Record<string, { label: string; note?: string }>
 }
 
 /** Most guests one online booking may have, until the number of seats is set. */
@@ -100,11 +124,11 @@ export const packages: TourPackage[] = [
   },
   {
     slug: 'private-tour',
-    name: 'Private Tour',
+    name: 'Private Wasini Island Boat Trip',
     category: 'sea',
-    summary: 'The boat and her crew for your group only, at one price for everyone on board.',
+    summary: 'The boat, her crew and a guide for your group only, up to 12 people, at one price for everyone on board.',
     description:
-      'Your own day on the water, with nobody else on board. Tell us what you would like when you book, such as looking for dolphins, snorkelling at Kisite or a stop on Wasini, and we will plan the day with you.',
+      'Your own day on the water, with nobody else on board. We look for dolphins, snorkel with a guide and stop at Wasini, at a pace that suits your group of up to 12. Drinks, fruit and Swahili snacks are on board. Marine park tickets are paid on top, and you can add a scuba dive or a lunch buffet when you book.',
     image: '/images/breakfast.webp',
     imageAlt: 'Two guests having breakfast on the cushioned benches under the canopy, close to a green shore',
     stops: [
@@ -112,10 +136,24 @@ export const packages: TourPackage[] = [
       { title: 'Board with your group', text: 'Meet the crew, pick a life jacket and sit where you like.' },
       { title: 'Go at your own pace', text: 'Dolphins, the reef or the island, in the order that suits you and the sea.' },
     ],
-    bring: ['Swimwear and a towel', 'Sunscreen and a hat', 'Music or snacks, if you like'],
+    bring: ['Swimwear and a towel', 'Sunscreen and a hat', 'Music, if you like'],
     priceAdult: null,
     priceChild: null,
     priceBoat: 30_000,
+    maxGuests: 12,
+    transportOnTop: true,
+    extras: [
+      { id: 'citizen', kind: 'ticket', label: 'Kenyan adults', each: 500, currency: 'KES' },
+      { id: 'citizenChild', kind: 'ticket', child: true, label: 'Kenyan children', each: 250, currency: 'KES' },
+      { id: 'resident', kind: 'ticket', label: 'Foreigners who live, work or study in Kenya', each: 700, currency: 'KES' },
+      { id: 'african', kind: 'ticket', label: 'Visitors from other African countries', note: 'Bring a passport or ID to show at the park.', each: 17, currency: 'USD' },
+      { id: 'visitor', kind: 'ticket', label: 'Visitors from outside Africa', each: 25, currency: 'USD' },
+      { id: 'visitorChild', kind: 'ticket', child: true, label: 'Children who are not Kenyan', each: null, currency: 'USD' },
+      { id: 'dive', kind: 'option', label: 'Scuba dive', note: '45 to 60 minutes with a guide and all the gear, for beginners and experienced divers.', each: 70, currency: 'USD' },
+      { id: 'lunch', kind: 'option', label: 'Lunch buffet', note: 'Coconut rice, coconut sauce, potato, chapati, seaweed and cassava, with crab, fish, chicken or a vegetarian dish. Tell us your choice when you book.', each: 1500, currency: 'KES' },
+    ],
+    includes: ['The whole boat, with her crew', 'Looking for dolphins', 'Guided snorkelling, with the gear', 'Life jackets', 'Water, soda, fruit and Swahili snacks', 'A personal guide for your group'],
+    excludes: ['Transport from Mombasa or Diani. We can arrange it: the price depends on where we pick you up and how many you are.'],
     usesBoat: true,
     sw: swahili['private-tour'],
   },
